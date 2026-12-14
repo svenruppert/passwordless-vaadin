@@ -1,0 +1,3 @@
+com.skadisquad.my.security.bootstrap.DefaultBootstrapExtension
+com.skadisquad.my.security.bootstrap.PersistenceBootstrapExtension
+com.skadisquad.my.security.bootstrap.HardeningBootstrapExtension

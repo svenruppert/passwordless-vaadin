@@ -1,0 +1,3 @@
+com.skadisquad.my.security.bootstrap.JCustosBootstrapInitListener
+com.skadisquad.my.security.bootstrap.JCustosVersionInitListener
+com.skadisquad.my.views.ui.SessionPreferencesInitListener
