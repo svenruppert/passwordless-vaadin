@@ -28,7 +28,7 @@
     <developers>
         <developer>
             <name>Sven Ruppert</name>
-            <email>sven.ruppert@gmail.com</email>
+            <email>contact@sven-ruppert.com</email>
             <roles>
                 <role>Founder</role>
                 <role>Developer</role>
@@ -43,6 +43,7 @@
     </licenses>
 
     <properties>
+        <license.copyrightOwners>Sven Ruppert (contact@sven-ruppert.com)</license.copyrightOwners>
         <licenseName>European Union Public Licence 1.2</licenseName>
 
         <deploy-repo-url>https://repo.maven.apache.org/maven2/</deploy-repo-url>
