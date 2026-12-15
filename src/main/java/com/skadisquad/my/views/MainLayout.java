@@ -16,12 +16,13 @@
 
 package com.skadisquad.my.views;
 
-import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.i18n.I18nSupport;
 import com.skadisquad.my.security.model.AppUser;
-import com.skadisquad.my.views.ui.BrandMark;
+import com.skadisquad.my.security.permissions.AppPermission;
+import com.skadisquad.my.security.roles.AuthorizationRole;
 import com.skadisquad.my.views.ui.LocaleSwitcher;
-import com.skadisquad.my.views.ui.ThemeSwitcher;
+import com.skadisquad.my.views.ui.Sq;
+import com.svenruppert.dependencies.core.logger.HasLogger;
 import eu.jsentinel.jcustos.authorization.api.AuthorizationService;
 import eu.jsentinel.jcustos.authorization.api.JCustosServiceResolver;
 import eu.jsentinel.jcustos.authorization.api.SubjectStores;
@@ -31,45 +32,45 @@ import eu.jsentinel.jcustos.logout.SubjectId;
 import eu.jsentinel.jcustos.logout.vaadin.DefaultVaadinLogoutGateway;
 import eu.jsentinel.jcustos.logout.vaadin.VaadinLogoutService;
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.applayout.AppLayout;
-import com.vaadin.flow.component.applayout.DrawerToggle;
+import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.sidenav.SideNav;
-import com.vaadin.flow.component.sidenav.SideNavItem;
+import com.vaadin.flow.component.html.Footer;
+import com.vaadin.flow.component.html.Header;
+import com.vaadin.flow.component.html.Main;
+import com.vaadin.flow.component.html.Nav;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.router.RouterLayout;
+import com.vaadin.flow.router.RouterLink;
 
 import java.util.LinkedHashSet;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
- * Application shell — pure layout, no own {@code @Route}.
+ * Page frame of all views except login, registration and setup: header
+ * with logo, "SKADISQUAD" and the navigation, the routed content, and the
+ * footer with the website's privacy notice and imprint.
  *
- * <p>The drawer is split into up to three {@link SideNav} sections.
- * Each section is built fresh on every navigation
- * ({@link #beforeEnter(BeforeEnterEvent)}) and is only attached when
- * at least one of its links is visible for the current subject — so
- * an anonymous visitor sees only the <b>Public</b> section, an
- * applicant or team member gets <b>Public</b> + <b>Application</b>,
- * an admin gets all three including <b>Administration</b>. There are no
- * empty section headers.
- *
- * <p>The navbar carries a single auth-action button — "Sign in" for
- * anonymous visitors, "Sign out" for logged-in users — rebuilt via
- * the same {@code beforeEnter} pass through a {@link Div} slot.
+ * <p>The navigation follows the signed-in subject's permissions: anonymous
+ * visitors get "Zur Website" and "Anmelden", applicants "Meine Bewerbung",
+ * the team "Bewerbungen", administrators the administration views. The
+ * header wraps onto several lines on narrow screens.
  */
-public class MainLayout extends AppLayout
-    implements HasLogger, BeforeEnterObserver, I18nSupport {
+public class MainLayout extends Div
+    implements RouterLayout, HasLogger, BeforeEnterObserver, I18nSupport {
 
-  // i18n keys
-  private static final String K_NAV_SECTION_PUBLIC = "nav.section.public";
-  private static final String K_NAV_SECTION_APPLICATION = "nav.section.application";
-  private static final String K_NAV_SECTION_ADMINISTRATION = "nav.section.administration";
-  private static final String K_NAV_HOME = "nav.home";
+  public static final String CSS_NAV = "sq-nav";
+  public static final String CSS_NAV_LINK = "sq-nav__link";
+
+  private static final String K_BRAND_SUB = "layout.brand.sub";
+  private static final String K_BRAND_SUB_TEAM = "layout.brand.subTeam";
+  private static final String K_LOGO_ALT = "layout.logo.alt";
+  private static final String K_NAV_WEBSITE = "nav.website";
   private static final String K_NAV_MY_APPLICATION = "nav.myApplication";
   private static final String K_NAV_TEAM = "nav.team";
   private static final String K_NAV_AUDIT = "nav.audit";
@@ -77,6 +78,9 @@ public class MainLayout extends AppLayout
   private static final String K_NAV_ROLES = "nav.roles";
   private static final String K_SIGN_IN = "common.signIn";
   private static final String K_SIGN_OUT = "common.signOut";
+  private static final String K_FOOTER_CLAIM = "layout.footer.claim";
+  private static final String K_FOOTER_PRIVACY = "layout.footer.privacy";
+  private static final String K_FOOTER_IMPRINT = "layout.footer.imprint";
 
   private static final LogoutService LOGOUT_SERVICE =
       new VaadinLogoutService<>(
@@ -86,129 +90,133 @@ public class MainLayout extends AppLayout
           /* closeVaadinSession= */ true,
           /* invalidateHttpSession= */ true);
 
-  private final Div authActionSlot = new Div();
-  private final Div drawerSlot = new Div();
+  private final Div brandSlot = new Div();
+  private final Nav nav = new Nav();
+  private final Main main = new Main();
 
   public MainLayout() {
-    BrandMark brand = new BrandMark();
+    addClassName("sq-app");
 
-    authActionSlot.add(buildAuthActionButton());
-    drawerSlot.add(buildDrawer());
+    Header header = new Header();
+    header.addClassName("sq-header");
+    Div headerInner = new Div(brandSlot, nav);
+    headerInner.addClassNames(Sq.CSS_WRAP, "sq-header__inner");
+    header.add(headerInner);
+    nav.addClassName(CSS_NAV);
 
-    DrawerToggle toggle = new DrawerToggle();
-    toggle.setAriaLabel("Toggle navigation");
-    addToNavbar(toggle, brand);
+    main.addClassName("sq-main");
 
-    Div navbarTail = new Div(
-        new ThemeSwitcher(),
-        new LocaleSwitcher(),
-        authActionSlot);
-    navbarTail.getStyle().set("display", "flex");
-    navbarTail.getStyle().set("align-items", "center");
-    navbarTail.getStyle().set("gap", "var(--lumo-space-s)");
-    navbarTail.getStyle().set("padding-right", "var(--lumo-space-m)");
-    // Push the tail group to the very right of the navbar.
-    navbarTail.getStyle().set("margin-left", "auto");
-    addToNavbar(true, navbarTail);
-
-    addToDrawer(drawerSlot);
-
-    // Subtle visual polish for the navbar.
-    getElement().getStyle().set("--vaadin-app-layout-navbar-border-bottom",
-        "1px solid var(--lumo-contrast-10pct)");
+    add(header, main, buildFooter());
+    rebuild();
   }
 
   @Override
   public void beforeEnter(BeforeEnterEvent event) {
-    authActionSlot.removeAll();
-    authActionSlot.add(buildAuthActionButton());
-    drawerSlot.removeAll();
-    drawerSlot.add(buildDrawer());
+    rebuild();
   }
 
-  // ── Drawer ─────────────────────────────────────────────────────
-
-  private Component buildDrawer() {
-    Set<String> grants = currentGrants();
-    Div container = new Div();
-    container.getStyle().set("padding", "var(--lumo-space-s)");
-    container.getStyle().set("display", "flex");
-    container.getStyle().set("flex-direction", "column");
-    container.getStyle().set("gap", "var(--lumo-space-m)");
-
-    // Public — always.
-    container.add(section(tr(K_NAV_SECTION_PUBLIC, "Public"),
-        item(tr(K_NAV_HOME, "Home"), VaadinIcon.HOME,
-            PublicHomeView.class, null, grants)));
-
-    // Application — applicants see their own application, the team
-    // sees the team area.
-    SideNav app = section(tr(K_NAV_SECTION_APPLICATION, "Application"),
-        item(tr(K_NAV_MY_APPLICATION, "My application"), VaadinIcon.FILE_TEXT_O,
-            MyApplicationView.class, "application:own", grants),
-        item(tr(K_NAV_TEAM, "Team"), VaadinIcon.GROUP,
-            TeamView.class, "team:view", grants));
-    if (app != null) container.add(app);
-
-    // Administration — only when at least one admin permission is held.
-    SideNav admin = section(tr(K_NAV_SECTION_ADMINISTRATION, "Administration"),
-        item(tr(K_NAV_AUDIT, "Audit log"), VaadinIcon.RECORDS,
-            AuditView.class, "audit:read", grants),
-        item(tr(K_NAV_SESSIONS, "Active sessions"), VaadinIcon.USERS,
-            SessionsView.class, "admin:sessions", grants),
-        item(tr(K_NAV_ROLES, "Role administration"), VaadinIcon.SHIELD,
-            AdminRolesView.class, "admin:roles", grants));
-    if (admin != null) container.add(admin);
-
-    return container;
-  }
-
-  /**
-   * Builds a {@link SideNav} section with the supplied items.
-   * Items that resolved to {@code null} (permission denied) are
-   * filtered out. Returns {@code null} when no item survives — caller
-   * skips attaching the section header.
-   */
-  private static SideNav section(String label, SideNavItem... items) {
-    SideNav nav = new SideNav();
-    nav.setLabel(label);
-    int attached = 0;
-    for (SideNavItem item : items) {
-      if (item != null) {
-        nav.addItem(item);
-        attached++;
-      }
+  @Override
+  public void showRouterLayoutContent(HasElement content) {
+    main.getElement().removeAllChildren();
+    if (content != null) {
+      main.getElement().appendChild(Objects.requireNonNull(content.getElement()));
     }
-    return attached == 0 ? null : nav;
   }
 
-  /**
-   * Builds a {@link SideNavItem} when the current subject holds the
-   * required permission (or when no permission is required). Returns
-   * {@code null} otherwise — {@link #section(String, SideNavItem...)}
-   * drops nulls.
-   */
-  private static SideNavItem item(String label, VaadinIcon icon,
-                                  Class<? extends Component> target,
-                                  String requiredPermission,
-                                  Set<String> grants) {
-    if (requiredPermission != null && !grants.contains(requiredPermission)) {
-      return null;
+  // ── Header ─────────────────────────────────────────────────────
+
+  private void rebuild() {
+    Optional<AppUser> subject = currentSubject();
+    Set<String> grants = subject.map(MainLayout::permissionsOf).orElseGet(Set::of);
+
+    brandSlot.removeAll();
+    brandSlot.add(buildBrand(subject));
+
+    nav.removeAll();
+    if (subject.isEmpty()) {
+      nav.add(navAnchor(tr(K_NAV_WEBSITE, "To the website"), Sq.WEBSITE_URL));
     }
-    SideNavItem nav = new SideNavItem(label, target, icon.create());
-    return nav;
+    if (grants.contains(AppPermission.APPLICATION_OWN.permissionName().value())) {
+      nav.add(navLink(tr(K_NAV_MY_APPLICATION, "My application"), MyApplicationView.class));
+    }
+    if (grants.contains(AppPermission.TEAM_VIEW.permissionName().value())) {
+      nav.add(navLink(tr(K_NAV_TEAM, "Applications"), TeamView.class));
+    }
+    if (grants.contains(AppPermission.AUDIT_READ.permissionName().value())) {
+      nav.add(navLink(tr(K_NAV_AUDIT, "Audit log"), AuditView.class));
+    }
+    if (grants.contains(AppPermission.ADMIN_SESSIONS.permissionName().value())) {
+      nav.add(navLink(tr(K_NAV_SESSIONS, "Sessions"), SessionsView.class));
+    }
+    if (grants.contains(AppPermission.ADMIN_ROLES.permissionName().value())) {
+      nav.add(navLink(tr(K_NAV_ROLES, "Roles"), AdminRolesView.class));
+    }
+    nav.add(new LocaleSwitcher());
+    nav.add(subject.isPresent() ? signOutButton() : signInLink());
   }
 
-  /**
-   * Pulls the permission names the current subject holds — empty set
-   * when nobody is signed in. Permission checks in the drawer
-   * compare against this set instead of issuing one
-   * {@code authorizationService.permissionsFor(...)} call per item.
-   */
-  private static Set<String> currentGrants() {
-    return SubjectStores.subjectStore().currentSubject(AppUser.class)
-        .map(MainLayout::permissionsOf)
-        .orElseGet(Set::of);
+  private Component buildBrand(Optional<AppUser> subject) {
+    boolean team = subject.map(user -> user.roles().contains(AuthorizationRole.TEAM))
+        .orElse(false);
+    RouterLink brand = new RouterLink(PublicHomeView.class);
+    brand.addClassName("sq-brand");
+    Span name = new Span("SKADISQUAD");
+    name.addClassName("sq-brand__name");
+    Span sub = new Span(team
+        ? tr(K_BRAND_SUB_TEAM, "Team")
+        : tr(K_BRAND_SUB, "My area"));
+    sub.addClassName("sq-brand__sub");
+    Div text = new Div(name, sub);
+    text.addClassName("sq-brand__text");
+    brand.add(Sq.logo(tr(K_LOGO_ALT, "SkadiSquad logo")), text);
+    return brand;
+  }
+
+  private static RouterLink navLink(String text, Class<? extends Component> target) {
+    RouterLink link = new RouterLink(text, target);
+    link.addClassName(CSS_NAV_LINK);
+    return link;
+  }
+
+  private static Component navAnchor(String text, String url) {
+    Component anchor = Sq.external(text, url);
+    anchor.addClassName(CSS_NAV_LINK);
+    return anchor;
+  }
+
+  private RouterLink signInLink() {
+    RouterLink signIn = new RouterLink(tr(K_SIGN_IN, "Sign in"), AppLoginView.class);
+    signIn.addClassNames("sq-frame", "sq-frame--small");
+    return signIn;
+  }
+
+  private Button signOutButton() {
+    Button signOut = new Button(tr(K_SIGN_OUT, "Sign out"), e -> logout());
+    signOut.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+    signOut.addClassName(CSS_NAV_LINK);
+    return signOut;
+  }
+
+  // ── Footer ─────────────────────────────────────────────────────
+
+  private Footer buildFooter() {
+    Footer footer = new Footer();
+    footer.addClassName("sq-footer");
+    Span claim = new Span(tr(K_FOOTER_CLAIM, "SkadiSquad · Arctic winter training"));
+    Div links = new Div(
+        Sq.external(tr(K_FOOTER_PRIVACY, "Privacy"), Sq.PRIVACY_URL),
+        Sq.external(tr(K_FOOTER_IMPRINT, "Imprint"), Sq.IMPRINT_URL));
+    links.addClassName("sq-footer__links");
+    Div inner = new Div(claim, links);
+    inner.addClassNames(Sq.CSS_WRAP, "sq-footer__inner");
+    footer.add(inner);
+    return footer;
+  }
+
+  // ── Subject ────────────────────────────────────────────────────
+
+  private static Optional<AppUser> currentSubject() {
+    return SubjectStores.subjectStore().currentSubject(AppUser.class);
   }
 
   private static Set<String> permissionsOf(AppUser subject) {
@@ -219,28 +227,9 @@ public class MainLayout extends AppLayout
     return names;
   }
 
-  // ── Navbar auth action ─────────────────────────────────────────
-
-  private static Button buildAuthActionButton() {
-    boolean loggedIn = SubjectStores.subjectStore()
-        .currentSubject(AppUser.class).isPresent();
-    if (loggedIn) {
-      Button signOut = new Button(
-          com.skadisquad.my.i18n.I18n.tr(K_SIGN_OUT, "Sign out"),
-          VaadinIcon.SIGN_OUT.create(), e -> logout());
-      signOut.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-      return signOut;
-    }
-    Button signIn = new Button(
-        com.skadisquad.my.i18n.I18n.tr(K_SIGN_IN, "Sign in"),
-        VaadinIcon.SIGN_IN.create(),
-        e -> UI.getCurrent().navigate(AppLoginView.class));
-    signIn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
-    return signIn;
-  }
-
-  private static void logout() {
-    SubjectId subjectId = SubjectStores.subjectStore().currentSubject(AppUser.class)
+  /** Signs the current subject out of this browser session and returns to the login. */
+  static void logout() {
+    SubjectId subjectId = currentSubject()
         .map(u -> SubjectId.of(String.valueOf(u.id())))
         .orElse(SubjectId.of("anonymous"));
     LOGOUT_SERVICE.logout(subjectId, LogoutScope.CurrentSession);

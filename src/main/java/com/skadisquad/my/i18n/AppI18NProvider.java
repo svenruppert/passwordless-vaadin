@@ -78,8 +78,7 @@ public class AppI18NProvider implements I18NProvider {
   private static final String BUNDLE = "vaadin-i18n.translations";
 
   /** Locales the application advertises as supported. */
-  private static final List<Locale> SUPPORTED =
-      List.of(Locale.ENGLISH, Locale.GERMAN);
+  private static final List<Locale> SUPPORTED = AppLocales.SUPPORTED;
 
   private final AtomicLong invocationCount = new AtomicLong();
   private final long instanceId;
@@ -99,7 +98,7 @@ public class AppI18NProvider implements I18NProvider {
   public List<Locale> getProvidedLocales() {
     LOG.fine("[AppI18NProvider#" + instanceId
         + "] getProvidedLocales() → " + SUPPORTED);
-    return SUPPORTED;
+    return List.copyOf(SUPPORTED);
   }
 
   @Override

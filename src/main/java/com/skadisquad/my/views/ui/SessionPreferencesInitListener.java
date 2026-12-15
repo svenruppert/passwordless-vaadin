@@ -17,143 +17,78 @@
 package com.skadisquad.my.views.ui;
 
 import com.skadisquad.my.i18n.AppI18NProvider;
+import com.skadisquad.my.i18n.AppLocales;
+import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.i18n.I18NProvider;
 import com.vaadin.flow.server.ServiceInitEvent;
-import com.vaadin.flow.server.VaadinRequest;
-import com.vaadin.flow.server.VaadinService;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.server.VaadinServiceInitListener;
 import com.vaadin.flow.server.VaadinSession;
 
+import java.util.List;
 import java.util.Locale;
-import java.util.logging.Logger;
+import java.util.Optional;
 
 /**
- * Restores user-chosen UI preferences (locale, theme) on every
- * freshly-created {@link UI}. The pair {@code (locale, theme)} lives
- * in the {@link VaadinSession} as plain attributes — they survive a
- * page reload because the HTTP session does, but they reset on
- * logout / session invalidation.
+ * Applies the UI language on every freshly created {@link UI}:
  *
- * <p>This listener is the missing piece that makes the
- * {@code LocaleSwitcher} and {@code ThemeSwitcher} stick across the
- * page reload that those switchers trigger. Without it, the new UI
- * would fall back to the request's {@code Accept-Language} header
- * and Lumo's default light theme.
+ * <ol>
+ *   <li>{@code ?lang=<code>} on the navigated location (set by
+ *       {@link LocaleSwitcher}), remembered in the Vaadin session — applied in
+ *       a UI-level before-enter listener, i.e. before the view is created;</li>
+ *   <li>otherwise the language remembered in the session;</li>
+ *   <li>otherwise the default language ({@link AppLocales#defaultLocale()},
+ *       German) — independent of the browser's {@code Accept-Language}.</li>
+ * </ol>
  *
  * <p>Registered via
  * {@code META-INF/services/com.vaadin.flow.server.VaadinServiceInitListener}.
  */
-public class SessionPreferencesInitListener implements VaadinServiceInitListener {
+public class SessionPreferencesInitListener implements VaadinServiceInitListener, HasLogger {
 
-  private static final Logger LOG =
-      Logger.getLogger(SessionPreferencesInitListener.class.getName());
-
-  /** Session-attribute key for the user-chosen locale. */
   public static final String ATTR_LOCALE = "app.preferredLocale";
-
-  /** Session-attribute key for the user-chosen theme. */
-  public static final String ATTR_THEME = "app.preferredTheme";
-
-  /** URL query parameter the LocaleSwitcher uses to force a locale. */
   public static final String PARAM_LANG = "lang";
 
   @Override
   public void serviceInit(ServiceInitEvent event) {
-    LOG.info("[SessionPreferencesInitListener] registered");
-    // Diagnostic: which I18NProvider did Vaadin choose at startup?
-    // If we see DefaultI18NProvider here, our AppI18NProvider was NOT
-    // picked up via META-INF/services and we need manual registration.
-    try {
-      I18NProvider chosen = event.getSource()
-          .getInstantiator().getI18NProvider();
-      LOG.info("[SessionPreferencesInitListener] Vaadin chose I18NProvider = "
-          + (chosen == null ? "<null>" : chosen.getClass().getName()));
-      if (chosen == null
-          || !AppI18NProvider.class.isInstance(chosen)) {
-        LOG.warning("[SessionPreferencesInitListener] Vaadin is NOT using "
-            + "AppI18NProvider — falling back to DefaultI18NProvider's "
-            + "JVM-fallback bug. The LocaleSwitcher will appear to do "
-            + "nothing because the underlying bundle lookup still maps "
-            + "Locale.ENGLISH → JVM-default → German on this machine.");
-      }
-    } catch (RuntimeException probe) {
-      LOG.warning("[SessionPreferencesInitListener] could not introspect "
-          + "I18NProvider at serviceInit time: " + probe);
+    I18NProvider chosen = event.getSource().getInstantiator().getI18NProvider();
+    if (!(chosen instanceof AppI18NProvider)) {
+      logger().warn("Vaadin is not using AppI18NProvider but {} — check the i18n.provider init parameter",
+          chosen == null ? "<none>" : chosen.getClass().getName());
     }
-
     event.getSource().addUIInitListener(uiInit -> {
       UI ui = uiInit.getUI();
       VaadinSession session = ui.getSession();
-      if (session == null) {
-        return;
+      if (session != null) {
+        applyLocale(ui, session);
+        ui.addBeforeEnterListener(enter -> langParameter(enter.getLocation())
+            .ifPresent(locale -> {
+              session.setAttribute(ATTR_LOCALE, locale);
+              session.setLocale(locale);
+              ui.setLocale(locale);
+            }));
       }
-      applyLocale(ui, session);
-      applyTheme(ui, session);
     });
   }
 
-  /**
-   * Locale-resolution order on every fresh UI:
-   * <ol>
-   *   <li>{@code ?lang=&lt;code&gt;} query parameter — set by
-   *       {@link LocaleSwitcher} when the operator picks a language.
-   *       Highest priority: survives session reset and is explicit.</li>
-   *   <li>Session attribute {@link #ATTR_LOCALE} — falls in when the
-   *       URL has no parameter (subsequent navigation in the session).</li>
-   *   <li>Otherwise leave Vaadin's default (request Accept-Language).</li>
-   * </ol>
-   */
   private static void applyLocale(UI ui, VaadinSession session) {
-    Locale fromUrl = readLocaleFromUrl();
-    if (fromUrl != null) {
-      LOG.info("applyLocale: from URL param → "
-          + fromUrl.toLanguageTag());
-      session.setLocale(fromUrl);
-      session.setAttribute(ATTR_LOCALE, fromUrl);
-      ui.setLocale(fromUrl);
-      return;
-    }
-    Object stored = session.getAttribute(ATTR_LOCALE);
-    if (stored instanceof Locale locale) {
-      LOG.info("applyLocale: from session attr → "
-          + locale.toLanguageTag());
-      session.setLocale(locale);
-      ui.setLocale(locale);
-    } else {
-      LOG.fine("applyLocale: no override — UI locale stays at "
-          + ui.getLocale());
-    }
+    Locale locale = session.getAttribute(ATTR_LOCALE) instanceof Locale stored
+        ? stored
+        : AppLocales.defaultLocale();
+    session.setLocale(locale);
+    ui.setLocale(locale);
   }
 
-  private static Locale readLocaleFromUrl() {
-    VaadinRequest request = VaadinRequest.getCurrent();
-    if (request == null) {
-      return null;
-    }
-    String lang = request.getParameter(PARAM_LANG);
-    if (lang == null || lang.isBlank()) {
-      return null;
-    }
-    try {
-      return Locale.forLanguageTag(lang);
-    } catch (Exception ignored) {
-      return null;
-    }
-  }
-
-  private static void applyTheme(UI ui, VaadinSession session) {
-    Object stored = session.getAttribute(ATTR_THEME);
-    if (stored instanceof String theme && !theme.isBlank()) {
-      // Re-apply the theme attribute on the document root as soon as
-      // the page is up. Light is the default; nothing to do.
-      ui.getPage().executeJs(
-          "document.documentElement.setAttribute('theme', $0)", theme);
-    }
-  }
-
-  /** Test seam — lets test code resolve the current service quickly. */
-  static VaadinService currentService() {
-    return VaadinService.getCurrent();
+  /** The supported locale named by {@code ?lang=}, if any. */
+  public static Optional<Locale> langParameter(Location location) {
+    List<String> values = location.getQueryParameters().getParameters()
+        .getOrDefault(PARAM_LANG, List.of());
+    return values.stream()
+        .filter(value -> value != null && !value.isBlank())
+        .map(value -> Locale.forLanguageTag(value.strip()))
+        .filter(AppLocales::supported)
+        .map(locale -> Locale.of(locale.getLanguage()))
+        .findFirst();
   }
 }

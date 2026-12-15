@@ -500,6 +500,7 @@
                     <jvmArgs>
                         <jvmArg>-Dapp.storage.dir=${project.build.directory}/pit-test-data</jvmArg>
                         <jvmArg>-Dapp.hibp.enabled=false</jvmArg>
+                        <jvmArg>-Dapp.default.locale=en</jvmArg>
                     </jvmArgs>
                     <threads>2</threads>
                     <outputFormats>
@@ -535,6 +536,11 @@
                             (default = enabled).
                         -->
                         <app.hibp.enabled>false</app.hibp.enabled>
+                        <!--
+                            The UI defaults to German; tests assert on the
+                            English inline fallbacks (see AppLocales).
+                        -->
+                        <app.default.locale>en</app.default.locale>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -673,7 +679,10 @@
                     java -jar target/application.jar
 
                 Default host/port: 127.0.0.1:8080. Override via APP_HOST /
-                APP_PORT env or -Dapp.host / -Dapp.port system properties.
+                APP_PORT env or -Dapp.host / -Dapp.port system properties;
+                APP_FORWARDED=true (-Dapp.forwarded=true) behind a reverse
+                proxy, APP_STORAGE_DIR (-Dapp.storage.dir) for the data
+                directory. See README.md.
             -->
             <id>_shadejar</id>
             <properties>
@@ -786,6 +795,17 @@
                                         <transformer
                                             implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                             <mainClass>${app.main.class}</mainClass>
+                                            <!--
+                                                Eclipse Store persists records (StoredUser,
+                                                Application, …) through JDK internals; on
+                                                Java 26 that needs the same export the
+                                                build gets from .mvn/jvm.config. A plain
+                                                `java -jar` reads these from the manifest.
+                                            -->
+                                            <manifestEntries>
+                                                <Add-Exports>java.base/jdk.internal.misc</Add-Exports>
+                                                <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                                            </manifestEntries>
                                         </transformer>
                                         <!--
                                             ServicesResourceTransformer MERGES every

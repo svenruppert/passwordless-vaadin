@@ -16,23 +16,21 @@
 
 package com.skadisquad.my.views;
 
-import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.i18n.I18nSupport;
+import com.skadisquad.my.security.SessionBookkeeping;
 import com.skadisquad.my.security.bootstrap.BootstrapWiring;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.Credentials;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
-import com.skadisquad.my.security.services.SessionStoreProvider;
+import com.skadisquad.my.service.LoginNames;
+import com.skadisquad.my.views.ui.AuthShell;
+import com.skadisquad.my.views.ui.LocaleSwitcher;
+import com.skadisquad.my.views.ui.Sq;
+import com.svenruppert.dependencies.core.logger.HasLogger;
 import eu.jsentinel.jcustos.authentication.AuthenticationService;
 import eu.jsentinel.jcustos.authorization.LoginView;
 import eu.jsentinel.jcustos.authorization.api.JCustosServiceResolver;
 import eu.jsentinel.jcustos.authorization.api.SubjectStores;
-import eu.jsentinel.jcustos.authorization.api.tenant.TenantId;
-import eu.jsentinel.jcustos.logout.SubjectId;
-import eu.jsentinel.jcustos.session.JCustosVersion;
-import eu.jsentinel.jcustos.session.SessionId;
-import eu.jsentinel.jcustos.session.SessionRecord;
-import eu.jsentinel.jcustos.session.SessionStatus;
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
@@ -40,25 +38,28 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.server.VaadinSession;
-import com.vaadin.flow.server.WrappedSession;
 
-import java.time.Clock;
-import java.time.Instant;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import static com.skadisquad.my.views.AppLoginView.NAV;
 
 /**
- * Login route. Extends the framework's pre-built form
- * ({@code username / password / remember-me / sign-in}); the four
- * overrides wire credential validation, post-login navigation, and
- * failure handling.
+ * Login with e-mail address (or the administrator's user name) and
+ * password (mockup "Login", password variant of part 1). The credential
+ * check, brute-force throttling and session rotation are jCustos'
+ * {@link LoginView}; this class only frames its card in the SkadiSquad
+ * design and adds the links to registration and start page.
  */
 @Route(NAV)
+@PageTitle("SkadiSquad")
 public class AppLoginView
     extends LoginView
     implements HasLogger, BeforeEnterObserver, I18nSupport {
@@ -66,17 +67,42 @@ public class AppLoginView
   public static final String NAV = "login";
 
   private static final String K_CREDENTIALS_REJECTED = "login.error.credentialsRejected";
+  private static final String K_RUBRIC = "login.rubric";
+  private static final String K_TITLE = "login.title";
+  private static final String K_HINT = "login.hint";
+  private static final String K_REGISTER = "login.link.register";
+  private static final String K_HOME = "login.link.home";
 
   private final AuthenticationService<Credentials, AppUser> authenticationService
       = JCustosServiceResolver.authenticationService();
 
   public AppLoginView() {
+    HorizontalLayout wrapper = getContent();
+    Component card = wrapper.getComponentAt(0);
+    wrapper.removeAll();
+    wrapper.setPadding(false);
+    wrapper.setSpacing(false);
+    wrapper.addClassName("sq-login");
+
+    Div links = new Div(
+        Sq.textLink(tr(K_REGISTER, "Create a new account"), RegisterView.class),
+        Sq.textLink(tr(K_HOME, "Back to the start page"), PublicHomeView.class));
+    links.addClassName("sq-auth__links");
+
+    Div top = new Div(new LocaleSwitcher());
+    top.addClassName("sq-auth__top");
+
+    AuthShell shell = new AuthShell().withContent(
+        top,
+        Sq.rubric(tr(K_RUBRIC, "My area")),
+        Sq.title(tr(K_TITLE, "Sign in")),
+        Sq.muted(tr(K_HINT, "With your e-mail address and your password.")),
+        card,
+        links);
+    wrapper.add(shell);
+    wrapper.expand(shell);
+
     // jCustos's LoginView doesn't bind Enter to the login button.
-    // Wire it explicitly: pressing Enter anywhere inside this view
-    // fires a synthetic click on the login button, which then goes
-    // through the same validate() / checkCredentials() flow as a
-    // real mouse click — including drift-detection snapshot and
-    // session rotation.
     Shortcuts.addShortcutListener(this,
         this::clickLoginButton, Key.ENTER).listenOn(this);
   }
@@ -89,7 +115,7 @@ public class AppLoginView
             false, false, false, false)));
   }
 
-  private java.util.Optional<Button> findLoginButton() {
+  private Optional<Button> findLoginButton() {
     return walk(this)
         .filter(Button.class::isInstance)
         .map(Button.class::cast)
@@ -97,10 +123,8 @@ public class AppLoginView
         .findFirst();
   }
 
-  private static java.util.stream.Stream<Component> walk(Component root) {
-    return java.util.stream.Stream.concat(
-        java.util.stream.Stream.of(root),
-        root.getChildren().flatMap(AppLoginView::walk));
+  private static Stream<Component> walk(Component root) {
+    return Stream.concat(Stream.of(root), root.getChildren().flatMap(AppLoginView::walk));
   }
 
   @Override
@@ -112,12 +136,12 @@ public class AppLoginView
 
   @Override
   public boolean checkCredentials() {
-    Credentials credentials = new Credentials(username(), password());
+    Credentials credentials = new Credentials(LoginNames.normalize(username()), password());
     boolean ok = authenticationService.checkCredentials(credentials);
     if (ok) {
       UserDirectoryProvider.directory().findByCredentials(credentials).ifPresent(user -> {
         SubjectStores.subjectStore().setCurrentSubject(user, AppUser.class);
-        recordSession(user);
+        SessionBookkeeping.recordCurrentSession(user);
       });
     }
     return ok;
@@ -133,25 +157,5 @@ public class AppLoginView
   public void navigateToApp() {
     UI.getCurrent().navigate(LandingTarget.forUser(
         SubjectStores.subjectStore().currentSubject(AppUser.class).orElse(null)));
-  }
-
-  private static void recordSession(AppUser user) {
-    try {
-      VaadinSession vaadin = VaadinSession.getCurrent();
-      if (vaadin == null) return;
-      WrappedSession wrapped = vaadin.getSession();
-      String sessionId = wrapped == null ? null : wrapped.getId();
-      if (sessionId == null) return;
-      Instant now = Instant.now(Clock.systemUTC());
-      SessionStoreProvider.sessionStore().save(new SessionRecord(
-          SessionId.of(sessionId),
-          SubjectId.of(user.id().toString()),
-          TenantId.DEFAULT,
-          now, now,
-          JCustosVersion.INITIAL,
-          SessionStatus.ACTIVE));
-    } catch (RuntimeException ignored) {
-      // session bookkeeping must not block login
-    }
   }
 }

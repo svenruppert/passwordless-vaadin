@@ -15,542 +15,546 @@
  */
 
 /* =========================================================================
-   Brand tokens — override these in a fork to rebrand the template.
+   SkadiSquad — design "Unabdingbar", taken over from skadisquad.com
+   (static/css/unabdingbar.css). Dark, calm; gold as the only accent; no
+   rounding, no shadows. Lumo is mapped onto the same tokens so standard
+   Vaadin components (fields, buttons, grid, dialog, notification) match.
    ========================================================================= */
 
-html {
-  /* Brand palette. Swap the four hex values to retheme the entire app. */
-  --app-brand-50:  #f5f3ff;
-  --app-brand-100: #ede9fe;
-  --app-brand-300: #c4b5fd;
-  --app-brand-500: #7c3aed;
-  --app-brand-600: #6d28d9;
-  --app-brand-700: #5b21b6;
+@import url('./fonts.css');
 
-  /* Map to Lumo's primary so framework buttons pick up the brand. */
-  --lumo-primary-color:       var(--app-brand-600);
-  --lumo-primary-color-50pct: rgba(124, 58, 237, 0.5);
-  --lumo-primary-color-10pct: rgba(124, 58, 237, 0.1);
-  --lumo-primary-text-color:  var(--app-brand-700);
+/* Raised specificity: Lumo's dark scheme sets the same tokens on html[theme~="dark"]. */
+html, :root[theme], html:root[theme~="dark"] {
+  --bg: #0B0F16;
+  --bg2: #121A26;
+  --gold: #C8A15A;
+  --gold-hi: #E3C98F;
+  --text: #F1EBDF;
+  --muted: #B9B3A7;
+  --hair: rgba(200, 161, 90, 0.5);
+  --hair-soft: rgba(200, 161, 90, 0.22);
+  --gold-wash: rgba(200, 161, 90, 0.12);
+  --error: #E39A86;
 
-  /* Surface elevation tokens — softer than Lumo's defaults. */
-  --app-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04),
-                   0 1px 3px rgba(15, 23, 42, 0.06);
-  --app-shadow-md: 0 2px 4px rgba(15, 23, 42, 0.05),
-                   0 8px 24px rgba(15, 23, 42, 0.08);
-  --app-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.10),
-                   0 4px 8px rgba(15, 23, 42, 0.06);
+  --font-display: "Cinzel", Georgia, serif;
+  --font-quote: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", Arial, sans-serif;
 
-  /* Radius scale. */
-  --app-radius-sm: 6px;
-  --app-radius-md: 12px;
-  --app-radius-lg: 20px;
-  --app-radius-pill: 999px;
+  /* Lumo mapping */
+  --lumo-base-color: var(--bg);
+  --lumo-body-text-color: var(--text);
+  --lumo-header-text-color: var(--text);
+  --lumo-secondary-text-color: var(--muted);
+  --lumo-tertiary-text-color: rgba(185, 179, 167, 0.7);
+  --lumo-disabled-text-color: rgba(185, 179, 167, 0.45);
+  --lumo-primary-color: var(--gold);
+  --lumo-primary-color-50pct: rgba(200, 161, 90, 0.5);
+  --lumo-primary-color-10pct: rgba(200, 161, 90, 0.1);
+  --lumo-primary-text-color: var(--gold-hi);
+  --lumo-primary-contrast-color: var(--bg);
+  --lumo-error-color: var(--error);
+  --lumo-error-text-color: var(--error);
+  --lumo-error-color-10pct: rgba(227, 154, 134, 0.1);
+  --lumo-error-color-50pct: rgba(227, 154, 134, 0.5);
+  --lumo-success-color: var(--gold);
+  --lumo-success-text-color: var(--gold-hi);
+  --lumo-contrast: var(--text);
+  --lumo-contrast-5pct: rgba(241, 235, 223, 0.05);
+  --lumo-contrast-10pct: rgba(241, 235, 223, 0.1);
+  --lumo-contrast-20pct: rgba(241, 235, 223, 0.2);
+  --lumo-contrast-30pct: rgba(241, 235, 223, 0.3);
+  --lumo-contrast-50pct: rgba(241, 235, 223, 0.5);
+  --lumo-contrast-60pct: rgba(241, 235, 223, 0.6);
+  --lumo-contrast-70pct: rgba(241, 235, 223, 0.7);
+  --lumo-contrast-80pct: rgba(241, 235, 223, 0.8);
+  --lumo-contrast-90pct: rgba(241, 235, 223, 0.9);
+  --lumo-shade: var(--bg);
+  --lumo-tint: var(--text);
+  --lumo-font-family: var(--font-sans);
+  --lumo-font-size-m: 1.0625rem;
+  --lumo-line-height-m: 1.65;
+  --lumo-border-radius-s: 0;
+  --lumo-border-radius-m: 0;
+  --lumo-border-radius-l: 0;
+  --lumo-box-shadow-xs: none;
+  --lumo-box-shadow-s: none;
+  --lumo-box-shadow-m: none;
+  --lumo-box-shadow-l: none;
+  --lumo-box-shadow-xl: none;
 
-  /* Hero gradient — deep brand → soft brand → page background. */
-  --app-hero-gradient:
-      radial-gradient(ellipse at top left,
-        var(--app-brand-100) 0%,
-        transparent 55%),
-      radial-gradient(ellipse at top right,
-        rgba(99, 102, 241, 0.12) 0%,
-        transparent 50%),
-      linear-gradient(180deg,
-        var(--app-brand-50) 0%,
-        var(--lumo-base-color) 75%);
+  /* Input fields: dark surface with gold hairline, as on the website */
+  --vaadin-input-field-background: var(--bg2);
+  --vaadin-input-field-border-color: var(--hair);
+  --vaadin-input-field-border-width: 1px;
+  --vaadin-input-field-border-radius: 0;
+  --vaadin-input-field-height: 3rem;
+  --vaadin-input-field-value-color: var(--text);
+  --vaadin-input-field-placeholder-color: rgba(185, 179, 167, 0.6);
+  --vaadin-input-field-label-color: var(--gold);
+  --vaadin-input-field-focused-label-color: var(--gold-hi);
+  --vaadin-input-field-hovered-label-color: var(--gold-hi);
+  --vaadin-input-field-label-font-size: 0.75rem;
+  --vaadin-input-field-label-font-weight: 600;
+  --vaadin-input-field-helper-color: var(--muted);
+  --vaadin-input-field-error-color: var(--error);
+  --vaadin-input-field-required-indicator-color: var(--gold);
+  --vaadin-input-field-hover-highlight: transparent;
+  --vaadin-input-field-disabled-background: rgba(18, 26, 38, 0.5);
+  --vaadin-input-field-readonly-border: 1px dashed var(--hair-soft);
+  --vaadin-focus-ring-color: var(--gold-hi);
+  --vaadin-focus-ring-width: 2px;
 
-  /* Lumo typographic refinements — a hair tighter, more confident. */
-  --lumo-font-family: "Inter", "SF Pro Text", -apple-system,
-      BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --lumo-line-height-m: 1.45;
+  /* Buttons: gold frame with italic Cormorant label; tertiary = Cinzel text link */
+  --vaadin-button-height: auto;
+  --vaadin-button-padding: 0.55rem 1.35rem;
+  --vaadin-button-margin: 0;
+  --vaadin-button-background: transparent;
+  --vaadin-button-border: 1px solid var(--gold);
+  --vaadin-button-border-radius: 0;
+  --vaadin-button-text-color: var(--text);
+  --vaadin-button-font-size: 1.3rem;
+  --vaadin-button-font-weight: 600;
+  --vaadin-button-label-wrap: wrap;
+  --vaadin-button-primary-background: var(--gold-wash);
+  --vaadin-button-primary-text-color: var(--text);
+  --vaadin-button-primary-font-weight: 600;
+  --vaadin-button-primary-border: 1px solid var(--gold);
+  --vaadin-button-tertiary-background: transparent;
+  --vaadin-button-tertiary-text-color: var(--gold);
+  --vaadin-button-tertiary-font-weight: 600;
+  --vaadin-button-tertiary-border: none;
+  --vaadin-button-tertiary-padding: 0.5rem 0;
 
-  /* Promoted body color to deep slate for stronger contrast. */
-  --lumo-body-text-color: #0f172a;
-  --lumo-secondary-text-color: #475569;
-  --lumo-tertiary-text-color: #94a3b8;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
 }
 
-/* =========================================================================
-   Brand mark — wordmark + icon row.
-   ========================================================================= */
+*, *::before, *::after { border-radius: 0 !important; box-shadow: none !important; }
 
-.app-brand-text {
-  color: var(--app-brand-700);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.app-brand-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lumo-space-s);
-  font-size: var(--lumo-font-size-l);
-}
-
-.app-brand-mark vaadin-icon {
-  color: var(--app-brand-600);
-  width: 1.5em;
-  height: 1.5em;
-}
-
-/* =========================================================================
-   Card surface — used by dashboard tiles + feature cards + about hero.
-   ========================================================================= */
-
-.app-card {
-  background-color: var(--lumo-base-color);
-  border: 1px solid var(--lumo-contrast-10pct);
-  border-radius: var(--app-radius-md);
-  box-shadow: var(--app-shadow-sm);
-  padding: var(--lumo-space-l);
-  transition: box-shadow 160ms ease, transform 160ms ease;
-}
-
-.app-card-hover:hover {
-  box-shadow: var(--app-shadow-md);
-  transform: translateY(-2px);
-}
-
-.app-muted {
-  color: var(--lumo-secondary-text-color);
-  font-size: var(--lumo-font-size-s);
-}
-
-/* =========================================================================
-   Hero surface — used by PublicHomeView + SetupView "first impression".
-   ========================================================================= */
-
-.app-hero-surface {
-  background: var(--app-hero-gradient);
-  border-radius: var(--app-radius-lg);
-  padding: clamp(2rem, 6vw, 4rem) clamp(1.5rem, 5vw, 3rem);
-  position: relative;
-  overflow: hidden;
-}
-
-.app-hero-surface::before {
-  content: "";
-  position: absolute;
-  top: -50%;
-  right: -10%;
-  width: 40%;
-  height: 80%;
-  background: radial-gradient(circle, var(--app-brand-300) 0%, transparent 70%);
-  opacity: 0.25;
-  filter: blur(40px);
-  pointer-events: none;
-}
-
-.app-hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lumo-space-xs);
-  padding: var(--lumo-space-xs) var(--lumo-space-s);
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--lumo-contrast-10pct);
-  border-radius: var(--app-radius-pill);
-  font-size: var(--lumo-font-size-xs);
-  font-weight: 600;
-  color: var(--app-brand-700);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.app-hero-title {
-  font-size: clamp(2rem, 5vw, 3.25rem) !important;
-  line-height: 1.1 !important;
-  letter-spacing: -0.02em !important;
-  margin: var(--lumo-space-m) 0 var(--lumo-space-s) !important;
-  max-width: 22ch;
-}
-
-.app-hero-lede {
-  font-size: var(--lumo-font-size-l);
-  line-height: 1.55;
-  max-width: 56ch;
-  color: var(--lumo-secondary-text-color);
+body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
 }
+::selection { background: var(--gold); color: var(--bg); }
 
-/* Hero variant — centered content, full-width title. Used on the
-   About page where the ceremonial centering reads better than the
-   default left-aligned hero. */
-.app-hero-center > div {
-  align-items: center !important;
-  text-align: center;
-}
-
-.app-hero-center .app-hero-title {
-  max-width: none;
-}
-
-.app-hero-center .app-hero-lede {
-  margin-left: auto;
-  margin-right: auto;
-}
-
-/* =========================================================================
-   Metric tile — dashboard.
-   ========================================================================= */
-
-.app-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lumo-space-xs);
-  min-width: 0;
-}
-
-.app-tile-label {
-  color: var(--lumo-secondary-text-color);
-  font-size: var(--lumo-font-size-s);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.app-tile-value {
-  font-size: clamp(1.75rem, 4vw, 2.25rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: var(--lumo-body-text-color);
-}
-
-.app-tile-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--app-radius-sm);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--app-brand-100);
-  color: var(--app-brand-700);
-}
-
-/* =========================================================================
-   Empty state — reusable across grids.
-   ========================================================================= */
-
-.app-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--lumo-space-s);
-  padding: var(--lumo-space-xl) var(--lumo-space-l);
-  color: var(--lumo-secondary-text-color);
-  text-align: center;
-}
-
-.app-empty vaadin-icon {
-  width: 40px;
-  height: 40px;
-  color: var(--lumo-tertiary-text-color);
-}
-
-/* =========================================================================
-   Theme variants — applied via document.documentElement.theme attribute.
-   Lumo's native "dark" already flips the base palette; we just need to
-   re-anchor the brand tokens so app-card, app-tile-icon etc. still read
-   well on the dark surface. The "jsentinel" theme is a fully custom
-   palette evoking the upstream security project — deep blue + cyan.
-   ========================================================================= */
-
-html[theme~="dark"] {
-  --app-brand-50:  rgba(124, 58, 237, 0.10);
-  --app-brand-100: rgba(124, 58, 237, 0.18);
-  --app-brand-300: #a78bfa;
-  --app-brand-500: #8b5cf6;
-  --app-brand-600: #7c3aed;
-  --app-brand-700: #c4b5fd;
-
-  --lumo-primary-color:       var(--app-brand-500);
-  --lumo-primary-color-50pct: rgba(139, 92, 246, 0.5);
-  --lumo-primary-color-10pct: rgba(139, 92, 246, 0.15);
-  --lumo-primary-text-color:  var(--app-brand-300);
-
-  --lumo-body-text-color:      #e2e8f0;
-  --lumo-secondary-text-color: #94a3b8;
-  --lumo-tertiary-text-color:  #64748b;
-
-  --app-hero-gradient:
-      radial-gradient(ellipse at top left,
-        rgba(124, 58, 237, 0.20) 0%,
-        transparent 55%),
-      radial-gradient(ellipse at top right,
-        rgba(99, 102, 241, 0.18) 0%,
-        transparent 50%),
-      linear-gradient(180deg,
-        rgba(124, 58, 237, 0.06) 0%,
-        var(--lumo-base-color) 75%);
-}
-
-/* Same badge-readability fix as the jsentinel theme — Lumo's
-   contrast badge defaults to dark text and breaks on dark surfaces. */
-html[theme~="dark"] [theme~="badge"][theme~="contrast"] {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #f5f5f5;
-}
-
-html[theme~="dark"] [theme~="badge"][theme~="success"] {
-  background-color: rgba(124, 58, 237, 0.20);
-  color: var(--app-brand-300);
-}
-
-html[theme~="dark"] [theme~="badge"][theme~="error"] {
-  background-color: rgba(248, 113, 113, 0.20);
-  color: #fecaca;
-}
-
-html[theme~="jsentinel"] {
-  /* Aligned to jsentinel.eu dark theme: blue-tinted near-black neutrals
-     (#14151a base, #1c1e25 surfaces) with the lime-green iris accent.
-     Radial lime/pink/cyan glows mirror the site's feature-grid cards. */
-
-  /* Brand — lime ramp (matches jsentinel.eu) */
-  --app-brand-50:  rgba(163, 230, 53, 0.10);
-  --app-brand-100: rgba(163, 230, 53, 0.18);
-  --app-brand-300: #bef264;
-  --app-brand-500: #a3e635;
-  --app-brand-600: #84cc16;
-  --app-brand-700: #d9f99d;
-
-  /* Neutrals — jSentinel dark (blue-tinted near-black) */
-  --lumo-base-color:           #14151a;
-  --lumo-contrast-5pct:        rgba(255, 255, 255, 0.04);
-  --lumo-contrast-10pct:       rgba(255, 255, 255, 0.10);
-  --lumo-contrast-20pct:       rgba(255, 255, 255, 0.18);
-  --lumo-contrast-30pct:       rgba(255, 255, 255, 0.28);
-  --lumo-contrast-60pct:       rgba(255, 255, 255, 0.55);
-
-  --lumo-primary-color:        var(--app-brand-500);
-  --lumo-primary-color-50pct:  rgba(163, 230, 53, 0.5);
-  --lumo-primary-color-10pct:  rgba(163, 230, 53, 0.12);
-  --lumo-primary-text-color:   var(--app-brand-300);
-
-  --lumo-body-text-color:      #e6e6ea;
-  --lumo-secondary-text-color: #9aa0aa;
-  --lumo-tertiary-text-color:  #6b7280;
-  --lumo-header-text-color:    #ffffff;
-  --lumo-disabled-text-color:  rgba(255, 255, 255, 0.35);
-  --lumo-error-text-color:     #fca5a5;
-  --lumo-success-text-color:   var(--app-brand-300);
-
-  /* Surface tints for inputs / cards (text-field background etc.) */
-  --lumo-tint-5pct:   rgba(255, 255, 255, 0.05);
-  --lumo-tint-10pct:  rgba(255, 255, 255, 0.08);
-  --lumo-tint-20pct:  rgba(255, 255, 255, 0.14);
-  --lumo-tint:        rgba(255, 255, 255, 0.04);
-  --lumo-shade-5pct:  rgba(0, 0, 0, 0.4);
-  --lumo-shade-10pct: rgba(0, 0, 0, 0.5);
-  --lumo-shade-20pct: rgba(0, 0, 0, 0.6);
-  --lumo-shade:       rgba(0, 0, 0, 0.5);
-
-  --app-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.6),
-  0 1px 3px rgba(0, 0, 0, 0.4);
-  --app-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.5),
-  0 16px 32px rgba(0, 0, 0, 0.5);
-
-  --app-hero-gradient:
-          radial-gradient(ellipse at 50% 80%,
-          rgba(163, 230, 53, 0.22) 0%, transparent 55%),
-          radial-gradient(ellipse at top right,
-          rgba(236, 72, 153, 0.18) 0%, transparent 60%),
-          radial-gradient(ellipse at bottom left,
-          rgba(34, 211, 238, 0.18) 0%, transparent 55%),
-          linear-gradient(180deg, #1b1c22 0%, #14151a 75%);
-}
-
-html[theme~="jsentinel"] body {
-  background:
-          radial-gradient(circle at 10% -10%,
-          rgba(163, 230, 53, 0.08) 0%, transparent 55%),
-          radial-gradient(circle at 90% 110%,
-          rgba(34, 211, 238, 0.05) 0%, transparent 50%),
-          #14151a;
-  color: var(--lumo-body-text-color);
-}
-
-html[theme~="jsentinel"] .app-card,
-html[theme~="jsentinel"] .app-tile,
-html[theme~="jsentinel"] .about-stat,
-html[theme~="jsentinel"] .app-locale-switcher,
-html[theme~="jsentinel"] .app-theme-switcher {
-  background: #1c1e25;
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-html[theme~="jsentinel"] .app-hero-surface::before {
-  background: radial-gradient(circle,
-  rgba(163, 230, 53, 0.30) 0%, transparent 70%);
-  opacity: 0.35;
-}
-
-html[theme~="jsentinel"] .about-stat-value,
-html[theme~="jsentinel"] .app-brand-text {
-  color: var(--app-brand-300);
-}
-
-html[theme~="jsentinel"] .app-tile-icon {
-  background: rgba(163, 230, 53, 0.14);
-  color: var(--app-brand-300);
-}
-
-/* Force all standard typographic elements to use the dark-theme
-   header/body colors — Lumo's shadow-DOM selectors otherwise leak
-   the default black through. */
-html[theme~="jsentinel"] h1,
-html[theme~="jsentinel"] h2,
-html[theme~="jsentinel"] h3,
-html[theme~="jsentinel"] h4,
-html[theme~="jsentinel"] h5,
-html[theme~="jsentinel"] h6 {
-  color: var(--lumo-header-text-color);
-}
-
-html[theme~="jsentinel"] p,
-html[theme~="jsentinel"] li,
-html[theme~="jsentinel"] label {
-  color: var(--lumo-body-text-color);
-}
-
-html[theme~="jsentinel"] .app-muted,
-html[theme~="jsentinel"] .app-tile-label {
-  color: var(--lumo-secondary-text-color) !important;
-}
-
-html[theme~="jsentinel"] .app-hero-eyebrow {
-  background: rgba(163, 230, 53, 0.10);
-  border-color: rgba(163, 230, 53, 0.25);
-  color: var(--app-brand-300);
-}
-
-/* Form controls — TextField, PasswordField, ComboBox, DatePicker.
-   The :host-context selector picks up the theme attribute through the
-   shadow DOM so labels, values, placeholders and helper text all read
-   light against the dark surface. */
-html[theme~="jsentinel"] vaadin-text-field,
-html[theme~="jsentinel"] vaadin-password-field,
-html[theme~="jsentinel"] vaadin-email-field,
-html[theme~="jsentinel"] vaadin-number-field,
-html[theme~="jsentinel"] vaadin-combo-box,
-html[theme~="jsentinel"] vaadin-date-picker,
-html[theme~="jsentinel"] vaadin-time-picker,
-html[theme~="jsentinel"] vaadin-multi-select-combo-box {
-  --vaadin-input-field-value-color: var(--lumo-body-text-color);
-  --vaadin-input-field-label-color: var(--lumo-secondary-text-color);
-  --vaadin-input-field-placeholder-color: var(--lumo-tertiary-text-color);
-  --vaadin-input-field-helper-color: var(--lumo-tertiary-text-color);
-  --vaadin-input-field-background: rgba(255, 255, 255, 0.04);
-}
-
-html[theme~="jsentinel"] vaadin-text-field::part(input-field),
-html[theme~="jsentinel"] vaadin-password-field::part(input-field),
-html[theme~="jsentinel"] vaadin-email-field::part(input-field),
-html[theme~="jsentinel"] vaadin-number-field::part(input-field),
-html[theme~="jsentinel"] vaadin-combo-box::part(input-field),
-html[theme~="jsentinel"] vaadin-date-picker::part(input-field),
-html[theme~="jsentinel"] vaadin-time-picker::part(input-field),
-html[theme~="jsentinel"] vaadin-multi-select-combo-box::part(input-field) {
-  background-color: rgba(255, 255, 255, 0.04);
-  color: var(--lumo-body-text-color);
-}
-
-/* Notification toasts shouldn't blare white-on-white either. */
-html[theme~="jsentinel"] vaadin-notification-card {
-  background-color: #1c1e25;
-  color: var(--lumo-body-text-color);
-}
-
-/* Lumo badges are designed for a light surface — the "contrast"
-   variant especially defaults to dark text, which is unreadable on
-   the jSentinel dark card surfaces (Dashboard "Recent activity"
-   event types, SessionsView status, SecurityFeaturesView layer rows).
-   Re-anchor each badge variant to a colour pair that reads well
-   on near-black backgrounds. */
-html[theme~="jsentinel"] [theme~="badge"] {
-  color: var(--lumo-body-text-color);
-}
-
-html[theme~="jsentinel"] [theme~="badge"][theme~="contrast"] {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #f5f5f5;
-}
-
-html[theme~="jsentinel"] [theme~="badge"][theme~="success"] {
-  background-color: rgba(163, 230, 53, 0.18);
-  color: var(--app-brand-300);
-}
-
-html[theme~="jsentinel"] [theme~="badge"][theme~="error"] {
-  background-color: rgba(248, 113, 113, 0.20);
-  color: #fecaca;
-}
-
-html[theme~="jsentinel"] [theme~="badge"][theme~="primary"] {
-  background-color: rgba(163, 230, 53, 0.22);
-  color: #ecfccb;
-}
-
-/* =========================================================================
-   Locale switcher — segmented pill control in the navbar.
-   ========================================================================= */
-
-.app-locale-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--lumo-contrast-10pct);
-  border-radius: var(--app-radius-pill);
-  background-color: var(--lumo-base-color);
-  box-shadow: var(--app-shadow-sm);
-}
-
-.app-locale-switcher vaadin-button {
-  border-radius: var(--app-radius-pill) !important;
-  min-width: 38px;
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: 0.04em;
+  color: var(--text);
+  line-height: 1.12;
+}
+a { color: var(--gold); text-decoration: none; transition: color 150ms ease; }
+a:hover, a:focus-visible { color: var(--gold-hi); }
+:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+
+/* ---------- Building blocks ---------- */
+
+.sq-wrap { width: 100%; max-width: 80rem; margin: 0 auto; padding: 0 2rem; box-sizing: border-box; }
+.sq-muted, .app-muted { color: var(--muted); font-size: 1rem; }
+
+.sq-rubric {
+  display: flex; align-items: center; gap: 1.5rem;
+  margin: 0 0 1rem;
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 0.875rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--gold);
+}
+.sq-rubric::before { content: ""; flex: 0 0 72px; height: 2px; background: var(--gold); }
+
+.sq-display {
+  margin: 0;
+  font-family: var(--font-display); font-weight: 500;
+  font-size: clamp(2.6rem, 6vw, 6rem); line-height: 1.02;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--gold-hi);
+}
+.sq-display span { display: block; }
+
+.sq-title {
+  margin: 0;
+  font-family: var(--font-display); font-weight: 600;
+  font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.05;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.sq-page-title {
+  margin: 0;
+  font-family: var(--font-display); font-weight: 600;
+  font-size: clamp(1.6rem, 3vw, 2.4rem); letter-spacing: 0.04em; text-transform: uppercase;
 }
 
-/* =========================================================================
-   Theme switcher — same pill mechanic, icon-only buttons.
-   ========================================================================= */
+.sq-subline {
+  margin: 0.75rem 0 2.5rem;
+  font-family: var(--font-quote); font-style: italic; font-weight: 500;
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem); line-height: 1.2;
+  color: var(--gold-hi);
+}
+.sq-lead { margin: 1.5rem 0 0; max-width: 36rem; font-size: 1.2rem; line-height: 1.6; color: var(--text); }
 
-.app-theme-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--lumo-contrast-10pct);
-  border-radius: var(--app-radius-pill);
-  background-color: var(--lumo-base-color);
-  box-shadow: var(--app-shadow-sm);
+.sq-label {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 0.8125rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--gold);
 }
 
-.app-theme-switcher vaadin-button {
-  border-radius: var(--app-radius-pill) !important;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  padding: 0;
+.sq-frame {
+  display: inline-flex; flex-direction: column; gap: 0.25rem;
+  border: 1px solid var(--gold);
+  padding: 1.1rem 1.75rem;
+  color: var(--text);
+  background: rgba(11, 15, 22, 0.35);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.sq-frame:hover, .sq-frame:focus-visible { color: var(--text); background: var(--gold-wash); border-color: var(--gold-hi); }
+.sq-frame__title { font-family: var(--font-quote); font-style: italic; font-weight: 600; font-size: 1.9rem; line-height: 1.1; }
+.sq-frame__sub { display: block; font-family: var(--font-sans); font-style: normal; font-weight: 400; font-size: 0.875rem; color: var(--muted); }
+.sq-frame--small {
+  flex-direction: row; align-items: center; min-height: 44px; box-sizing: border-box;
+  padding: 0.45rem 1.1rem;
+  font-family: var(--font-quote); font-style: italic; font-weight: 600; font-size: 1.2rem;
+  letter-spacing: 0; text-transform: none;
 }
 
-.app-theme-switcher vaadin-button vaadin-icon {
-  width: 16px;
-  height: 16px;
+.sq-textlink {
+  display: inline-block; padding: 0.6rem 0;
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 0.8125rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--gold);
+  border-bottom: 1px solid var(--hair);
 }
 
-/* =========================================================================
-   Misc legacy utilities (kept for compatibility).
-   ========================================================================= */
-
-.centered-content {
-  margin: 0 auto;
-  max-width: 250px;
+.sq-logo {
+  width: 52px; height: 52px; flex: 0 0 auto;
+  background: url('./images/logo.png') center / contain no-repeat;
 }
 
-vaadin-text-field.bordered::part(input-field) {
-  box-shadow: inset 0 0 0 1px var(--lumo-contrast-30pct);
-  background-color: var(--lumo-base-color);
+/* ---------- Vaadin components ---------- */
+
+vaadin-button {
+  --vaadin-button-height: auto;
+  min-height: 44px;
+  height: auto;
+  margin: 0;
+  padding: 0.55rem 1.35rem;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--gold);
+  font-family: var(--font-quote); font-style: italic; font-weight: 600;
+  font-size: 1.3rem; --vaadin-button-font-size: 1.3rem; line-height: 1.15;
+  cursor: pointer;
 }
+vaadin-button:hover { background: var(--gold-wash); border-color: var(--gold-hi); }
+vaadin-button::part(label) { padding: 0; white-space: normal; text-align: left; }
+vaadin-button[theme~="primary"] { background: var(--gold-wash); color: var(--text); }
+vaadin-button[theme~="error"] { border-color: var(--error); color: var(--error); }
+vaadin-button[theme~="error"][theme~="primary"] { background: rgba(227, 154, 134, 0.12); color: var(--text); }
+vaadin-button[disabled] { opacity: 0.45; cursor: default; }
+vaadin-button[theme~="tertiary"] {
+  border: none; background: transparent; padding: 0.5rem 0;
+  min-height: 0;
+  font-family: var(--font-display); font-style: normal; font-weight: 600;
+  font-size: 0.8125rem; --vaadin-button-font-size: 0.8125rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--gold);
+}
+vaadin-button[theme~="tertiary"]:hover { background: transparent; color: var(--gold-hi); }
+vaadin-button.sq-textlink { border-bottom: 1px solid var(--hair); }
+vaadin-button[theme~="icon"] { padding: 0.4rem; font-size: 1rem; --vaadin-button-font-size: 1rem; }
+.sq-frame-button { padding: 0.9rem 1.5rem; }
+.sq-frame-button .sq-frame__title { font-size: 1.6rem; }
+
+vaadin-text-field, vaadin-email-field, vaadin-password-field, vaadin-integer-field,
+vaadin-text-area, vaadin-select, vaadin-combo-box, vaadin-multi-select-combo-box,
+vaadin-date-picker, vaadin-date-time-picker, vaadin-time-picker {
+  width: 100%;
+  --lumo-text-field-size: 3rem;
+}
+vaadin-text-field::part(label), vaadin-email-field::part(label), vaadin-password-field::part(label),
+vaadin-integer-field::part(label), vaadin-text-area::part(label), vaadin-select::part(label),
+vaadin-combo-box::part(label), vaadin-multi-select-combo-box::part(label),
+vaadin-date-time-picker::part(label), vaadin-checkbox-group::part(label) {
+  font-family: var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+vaadin-text-area textarea { min-height: 6rem; }
+vaadin-select-overlay::part(overlay), vaadin-combo-box-overlay::part(overlay),
+vaadin-multi-select-combo-box-overlay::part(overlay), vaadin-date-picker-overlay::part(overlay) {
+  background: var(--bg2);
+  border: 1px solid var(--hair);
+}
+vaadin-select-item[focused], vaadin-select-item:hover, vaadin-combo-box-item:hover { background: var(--gold-wash); }
+
+vaadin-checkbox { --vaadin-checkbox-size: 1.15rem; align-items: flex-start; }
+vaadin-checkbox::part(checkbox) { background: var(--bg2); border: 1px solid var(--hair); margin-top: 0.3em; }
+vaadin-checkbox[checked]::part(checkbox) { background: var(--gold); }
+vaadin-checkbox::part(checkbox)::after { color: var(--bg); }
+vaadin-checkbox > label { color: var(--text); font-size: 1rem; line-height: 1.55; }
+
+vaadin-details { margin: 0; }
+vaadin-details::part(content) { padding: 0; }
+
+vaadin-dialog-overlay::part(overlay), vaadin-confirm-dialog-overlay::part(overlay) {
+  background: var(--bg2);
+  border: 1px solid var(--hair-soft);
+  border-top: 2px solid var(--gold);
+  color: var(--text);
+}
+vaadin-dialog-overlay::part(title), vaadin-confirm-dialog-overlay::part(header) {
+  font-family: var(--font-display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: 1.25rem; color: var(--text);
+}
+vaadin-dialog-overlay::part(header), vaadin-dialog-overlay::part(footer) { background: var(--bg2); }
+vaadin-dialog-overlay::part(footer) { gap: 0.75rem; flex-wrap: wrap; border-top: 1px solid var(--hair-soft); }
+
+vaadin-notification-card::part(overlay) {
+  background: var(--bg2);
+  border: 1px solid var(--gold);
+  color: var(--text);
+  font-size: 1rem;
+}
+vaadin-notification-card[theme~="error"]::part(overlay),
+vaadin-notification-card[theme~="warning"]::part(overlay) { border-color: var(--error); }
+
+vaadin-grid {
+  --vaadin-grid-cell-background: transparent;
+  background: transparent;
+  border: none;
+  font-size: 1rem;
+}
+vaadin-grid::part(cell) { background: transparent; border-top: 1px solid var(--hair-soft); min-height: 3.25rem; }
+vaadin-grid::part(header-cell) {
+  font-family: var(--font-display); font-weight: 600; font-size: 0.75rem;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold);
+  border-bottom: 1px solid var(--hair);
+}
+vaadin-grid::part(body-cell) { color: var(--muted); cursor: pointer; }
+vaadin-grid::part(first-column-cell) { color: var(--text); }
+vaadin-grid::part(row):hover { background: rgba(200, 161, 90, 0.06); }
+vaadin-grid::part(status-submitted), vaadin-grid::part(status-in_review) { color: var(--gold-hi); }
+
+/* ---------- Frame: header, main, footer ---------- */
+
+.sq-app { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+.sq-main { flex: 1 0 auto; display: flex; flex-direction: column; }
+.sq-main > * { flex: 1 0 auto; }
+
+.sq-header { border-bottom: 1px solid var(--hair-soft); background: rgba(11, 15, 22, 0.94); }
+.sq-header__inner {
+  padding-top: 14px; padding-bottom: 14px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 16px 32px;
+}
+.sq-brand { display: flex; align-items: center; gap: 14px; color: var(--text); }
+.sq-brand:hover { color: var(--text); }
+.sq-brand__text { display: flex; flex-direction: column; }
+.sq-brand__name { font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; letter-spacing: 0.14em; color: var(--text); }
+.sq-brand__sub { font-family: var(--font-display); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
+
+.sq-nav {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px;
+  font-family: var(--font-display); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.18em; text-transform: uppercase;
+}
+.sq-nav__link, vaadin-button.sq-nav__link { color: var(--text); font-size: 0.8125rem; --vaadin-button-font-size: 0.8125rem; padding: 0.4rem 0; }
+.sq-nav__link:hover, vaadin-button.sq-nav__link:hover { color: var(--gold-hi); }
+.sq-nav__link[highlight] {
+  color: var(--gold-hi);
+  text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 8px;
+}
+.sq-nav .sq-frame--small { color: var(--text); }
+
+.sq-lang { display: inline-flex; align-items: center; gap: 0.4rem; }
+.sq-lang__sep { color: var(--gold); }
+vaadin-button.sq-lang__option { color: var(--muted); font-size: 0.75rem; --vaadin-button-font-size: 0.75rem; padding: 0.4rem 0.1rem; }
+vaadin-button.sq-lang__option--active { color: var(--gold-hi); }
+
+.sq-footer { border-top: 1px solid var(--hair-soft); }
+.sq-footer__inner {
+  padding-top: 24px; padding-bottom: 24px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px;
+  font-family: var(--font-display); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--muted);
+}
+.sq-footer__links { display: flex; gap: 24px; }
+.sq-footer__links a { color: var(--muted); }
+.sq-footer__links a:hover { color: var(--gold-hi); }
+
+/* ---------- Start page ---------- */
+
+.sq-home { display: flex; flex-direction: column; }
+.sq-hero {
+  min-height: 560px; display: flex;
+  background-image:
+    linear-gradient(180deg, rgba(11,15,22,0.78) 0%, rgba(11,15,22,0.2) 40%, rgba(11,15,22,0.5) 72%, #0B0F16 100%),
+    url('./images/hero.jpg');
+  background-size: cover; background-position: center 60%;
+}
+.sq-hero__inner {
+  padding-top: 96px; padding-bottom: 72px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
+}
+.sq-hero__text { max-width: 62rem; }
+.sq-hero__text .sq-lead { max-width: 36rem; }
+.sq-hero__text .sq-subline { margin: 1rem 0 0; }
+.sq-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px; }
+
+.sq-strip { border-top: 1px solid var(--hair-soft); border-bottom: 1px solid var(--hair-soft); background: var(--bg2); }
+.sq-strip__inner {
+  padding-top: 20px; padding-bottom: 20px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px;
+  font-family: var(--font-display); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--muted);
+}
+.sq-strip__dot { color: var(--gold); }
+
+.sq-steps {
+  padding-top: 72px; padding-bottom: 88px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 40px;
+}
+.sq-step p { margin: 10px 0 0; font-size: 1.0625rem; color: var(--muted); }
+
+/* ---------- Login / registration ---------- */
+
+.sq-login, .sq-register { min-height: 100vh; width: 100%; background: var(--bg); }
+.sq-auth { min-height: 100vh; width: 100%; display: flex; flex-wrap: wrap; background: var(--bg); color: var(--text); }
+.sq-auth__side {
+  flex: 1 1 420px; min-height: 360px; box-sizing: border-box; padding: 40px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
+  background-image:
+    linear-gradient(180deg, rgba(11,15,22,0.55) 0%, rgba(11,15,22,0.15) 45%, rgba(11,15,22,0.85) 100%),
+    url('./images/hero.jpg');
+  background-size: cover; background-position: center 60%;
+}
+.sq-auth__brand { display: flex; align-items: center; gap: 14px; color: var(--text); }
+.sq-auth__quote {
+  margin: 0; max-width: 28rem;
+  font-family: var(--font-quote); font-style: italic; font-weight: 500;
+  font-size: 2rem; line-height: 1.2; color: var(--gold-hi);
+}
+.sq-auth__form { flex: 1 1 520px; display: flex; align-items: center; justify-content: center; padding: 56px 32px; box-sizing: border-box; }
+.sq-auth__form-inner { width: 100%; max-width: 30rem; }
+.sq-auth__form-inner > .sq-muted { margin: 0.5rem 0 2rem; }
+.sq-auth__top { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
+.sq-auth__fields { display: flex; flex-direction: column; gap: 0.75rem; }
+.sq-auth__fields vaadin-button { margin-top: 0.75rem; justify-content: center; }
+.sq-auth__links { margin-top: 2.25rem; display: flex; flex-wrap: wrap; gap: 12px 28px; }
+
+/* jCustos login card inside the shell */
+.sq-auth .login-card { width: 100% !important; padding: 0 !important; background: transparent; gap: 0.75rem; }
+.sq-auth .login-card > h2 { display: none; }
+.sq-auth #loginview-cb-remember-me, .sq-auth #loginview-btn-cancel { display: none; }
+.sq-auth #loginview-btn-login { width: 100%; justify-content: center; margin-top: 0.75rem; }
+
+@media (max-width: 640px) {
+  .sq-wrap { padding: 0 16px; }
+  .sq-auth__side { flex-basis: 100%; min-height: 240px; padding: 20px; }
+  .sq-auth__quote { font-size: 1.5rem; }
+  .sq-auth__form { padding: 28px 16px 40px; }
+  .sq-hero { min-height: 0; }
+  .sq-hero__inner { padding-top: 48px; padding-bottom: 40px; gap: 32px; }
+  .sq-frame__title { font-size: 1.6rem; }
+  .sq-logo { width: 40px; height: 40px; }
+  .sq-nav { gap: 6px 18px; }
+}
+
+/* ---------- Applicant area ---------- */
+
+.sq-page { padding-top: 56px; padding-bottom: 88px; }
+
+.sq-steps-bar {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
+  margin-bottom: 32px;
+}
+.sq-steps-bar__step { padding: 18px 16px; color: var(--muted); border-bottom: 3px solid transparent; }
+.sq-steps-bar__title { font-family: var(--font-display); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; }
+.sq-steps-bar__detail { font-size: 0.95rem; }
+.sq-steps-bar__step--current { border-bottom-color: var(--gold); color: var(--text); }
+.sq-steps-bar__step--current .sq-steps-bar__title { color: var(--gold); }
+.sq-steps-bar__step--done .sq-steps-bar__title { color: var(--gold); }
+@media (max-width: 720px) {
+  .sq-steps-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.sq-status-note {
+  margin: 0 0 40px; padding: 20px 24px;
+  background: var(--bg2); border: 1px solid var(--hair-soft); border-left: 3px solid var(--gold);
+}
+.sq-status-note p { margin: 6px 0 12px; }
+.sq-status-note__message { font-family: var(--font-quote); font-style: italic; font-size: 1.35rem; color: var(--gold-hi); }
+
+.sq-columns { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+.sq-columns__main { flex: 999 1 560px; min-width: 0; }
+
+.sq-form { border-top: 1px solid var(--hair); }
+.sq-section { border-bottom: 1px solid var(--hair); }
+.sq-section::part(summary) { padding: 18px 0; cursor: pointer; width: 100%; }
+.sq-section::part(toggle) { color: var(--gold); }
+.sq-section::part(summary-content) { width: 100%; }
+.sq-section__summary { display: flex; gap: 24px; align-items: baseline; justify-content: space-between; width: 100%; }
+.sq-section__text { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; min-width: 0; }
+.sq-section__title {
+  flex: 0 0 13rem;
+  font-family: var(--font-display); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--gold);
+}
+.sq-section__fields { font-size: 1rem; color: var(--muted); }
+.sq-section__state { flex: 0 0 auto; font-size: 0.875rem; color: var(--muted); }
+.sq-section__state[data-state="complete"] { color: var(--gold-hi); }
+.sq-section__body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0 0 28px; max-width: 46rem; }
+.sq-section__body > .sq-muted { margin: 0 0 0.5rem; }
+
+.sq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; margin-top: 32px; }
+.sq-actions > .sq-muted { flex: 1 1 18rem; font-size: 0.95rem; }
+
+.sq-panel {
+  flex: 1 1 320px; min-width: 0; box-sizing: border-box;
+  background: var(--bg2); border: 1px solid var(--hair-soft); border-top: 2px solid var(--gold);
+  padding: 28px;
+}
+.sq-panel .sq-muted { margin: 8px 0 12px; font-size: 0.95rem; }
+
+/* ---------- Team area ---------- */
+
+.sq-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 24px; }
+vaadin-button.sq-chip {
+  border: 1px solid var(--hair-soft); padding: 8px 16px; color: var(--text);
+  font-size: 0.75rem; --vaadin-button-font-size: 0.75rem; letter-spacing: 0.16em; min-height: 0;
+}
+vaadin-button.sq-chip:hover { border-color: var(--gold); }
+vaadin-button.sq-chip--active { border-color: var(--gold); background: var(--gold-wash); }
+.sq-grid-scroller { overflow-x: auto; border-top: 1px solid var(--hair); }
+.sq-grid-scroller vaadin-grid { min-width: 760px; }
+
+.sq-dialog__status { font-family: var(--font-display); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-hi); }
+.sq-summary { display: flex; flex-direction: column; gap: 24px; margin: 16px 0 24px; }
+.sq-summary dl { display: grid; grid-template-columns: minmax(10rem, 16rem) 1fr; gap: 6px 24px; margin: 8px 0 0; }
+.sq-summary dt { color: var(--muted); font-size: 0.95rem; }
+.sq-summary dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .sq-summary dl { grid-template-columns: 1fr; }
+  .sq-summary dd { margin-bottom: 8px; }
+}
+
+/* ---------- Template admin views inside the frame ---------- */
+
+.sq-main > vaadin-vertical-layout {
+  width: 100%; max-width: 80rem; margin: 0 auto; box-sizing: border-box;
+  padding: 40px 2rem 72px;
+}
+.app-card {
+  background: var(--bg2); border: 1px solid var(--hair-soft); padding: 1.5rem;
+}
+.app-tile { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.app-tile-label { color: var(--gold); font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; }
+.app-tile-value { font-family: var(--font-display); font-size: clamp(1.75rem, 4vw, 2.25rem); color: var(--text); }
+.app-tile-icon { color: var(--gold); }
+.app-empty { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 2.5rem 1.5rem; color: var(--muted); text-align: center; }
+.app-empty vaadin-icon { width: 40px; height: 40px; color: var(--gold); }
+.app-hero-surface { background: var(--bg2); border: 1px solid var(--hair-soft); border-top: 2px solid var(--gold); padding: 2rem; }

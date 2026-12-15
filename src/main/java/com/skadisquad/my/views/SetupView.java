@@ -20,7 +20,7 @@ import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.i18n.I18nSupport;
 import com.skadisquad.my.security.bootstrap.BootstrapWiring;
 import com.skadisquad.my.security.services.PasswordPreflight;
-import com.skadisquad.my.views.ui.BrandMark;
+import com.skadisquad.my.views.ui.Sq;
 import com.skadisquad.my.views.ui.TemplateBrand;
 import eu.jsentinel.jcustos.bootstrap.CreateInitialAdminCommand;
 import eu.jsentinel.jcustos.bootstrap.InitialAdminCreationResult;
@@ -125,7 +125,7 @@ public class SetupView extends Composite<Div>
     submit.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_LARGE);
 
     VerticalLayout form = new VerticalLayout(
-        new BrandMark(),
+        Sq.logo("SkadiSquad"),
         heading, hint,
         tokenField, usernameField,
         passwordField, confirmField,

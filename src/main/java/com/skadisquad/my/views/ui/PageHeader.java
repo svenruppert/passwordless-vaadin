@@ -55,10 +55,7 @@ public class PageHeader extends HorizontalLayout {
     textBlock.getStyle().set("gap", "var(--lumo-space-xs)");
 
     H1 h1 = new H1(title);
-    h1.getStyle().set("margin", "0");
-    h1.getStyle().set("font-size", "1.75rem");
-    h1.getStyle().set("font-weight", "700");
-    h1.getStyle().set("letter-spacing", "-0.015em");
+    h1.addClassName("sq-page-title");
     textBlock.add(h1);
 
     if (subtitle != null && !subtitle.isBlank()) {

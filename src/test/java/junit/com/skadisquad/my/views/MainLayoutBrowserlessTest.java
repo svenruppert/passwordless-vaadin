@@ -19,28 +19,26 @@ package junit.com.skadisquad.my.views;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.roles.AuthorizationRole;
 import com.skadisquad.my.views.MainLayout;
-import eu.jsentinel.jcustos.authorization.api.SubjectStores;
+import com.skadisquad.my.views.PublicHomeView;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.sidenav.SideNav;
-import com.vaadin.flow.component.sidenav.SideNavItem;
+import com.vaadin.flow.component.HasText;
+import com.vaadin.flow.component.html.Nav;
+import eu.jsentinel.jcustos.authorization.api.SubjectStores;
 import junit.com.skadisquad.my.TestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("MainLayout — auth-action button + role-gated drawer sections")
+@DisplayName("MainLayout — navigation follows the subject's permissions")
 class MainLayoutBrowserlessTest extends BrowserlessTest {
 
   @BeforeEach
@@ -50,114 +48,74 @@ class MainLayoutBrowserlessTest extends BrowserlessTest {
   }
 
   @Test
-  @DisplayName("anonymous → 'Sign in' button + only the Public drawer section")
-  void anonymousSeesSignInAndPublicOnly() throws Exception {
-    MainLayout layout = new MainLayout();
-
-    assertEquals("Sign in", authButtonText(layout));
-    assertEquals(List.of("Public"), drawerSectionLabels(layout),
-        "anonymous drawer must contain ONLY the Public section");
+  @DisplayName("anonymous: website link and 'Sign in'")
+  void anonymous() {
+    List<String> nav = navTexts();
+    assertTrue(nav.contains("To the website"), nav.toString());
+    assertTrue(nav.contains("Sign in"), nav.toString());
+    assertFalse(nav.contains("My application"));
+    assertFalse(nav.contains("Sign out"));
   }
 
   @Test
-  @DisplayName("authenticated APPLICANT → 'Sign out' button + Public + Application sections")
-  void userSeesSignOutPublicApplication() throws Exception {
-    AppUser user = new AppUser(11L, "Bob",
-        EnumSet.of(AuthorizationRole.APPLICANT));
-    SubjectStores.subjectStore().setCurrentSubject(user, AppUser.class);
-
-    MainLayout layout = new MainLayout();
-
-    assertEquals("Sign out", authButtonText(layout));
-    assertEquals(List.of("Public", "Application"), drawerSectionLabels(layout),
-        "applicant must NOT see the Administration section");
-    assertEquals(List.of("My application"), drawerItemsIn(layout, "Application"),
-        "applicant must see only the own application, not the team area");
+  @DisplayName("applicant: own application and 'Sign out', no team or admin entries")
+  void applicant() {
+    signIn(AuthorizationRole.APPLICANT);
+    List<String> nav = navTexts();
+    assertTrue(nav.contains("My application"), nav.toString());
+    assertTrue(nav.contains("Sign out"), nav.toString());
+    assertFalse(nav.contains("Applications"));
+    assertFalse(nav.contains("Roles"));
+    assertFalse(nav.contains("To the website"));
   }
 
   @Test
-  @DisplayName("authenticated TEAM → Public + Application with the Team entry only")
-  void teamSeesTeamEntry() throws Exception {
-    AppUser member = new AppUser(14L, "Tove",
-        EnumSet.of(AuthorizationRole.TEAM));
-    SubjectStores.subjectStore().setCurrentSubject(member, AppUser.class);
-
-    MainLayout layout = new MainLayout();
-
-    assertEquals(List.of("Public", "Application"), drawerSectionLabels(layout));
-    assertEquals(List.of("Team"), drawerItemsIn(layout, "Application"));
+  @DisplayName("team: the applications list, no own application")
+  void team() {
+    signIn(AuthorizationRole.TEAM);
+    List<String> nav = navTexts();
+    assertTrue(nav.contains("Applications"), nav.toString());
+    assertFalse(nav.contains("My application"));
+    assertFalse(nav.contains("Roles"));
   }
 
   @Test
-  @DisplayName("authenticated ADMIN → all three drawer sections")
-  void adminSeesAllThreeSections() throws Exception {
-    AppUser admin = new AppUser(12L, "Alice",
-        EnumSet.of(AuthorizationRole.ADMIN, AuthorizationRole.TEAM));
-    SubjectStores.subjectStore().setCurrentSubject(admin, AppUser.class);
-
-    MainLayout layout = new MainLayout();
-
-    assertEquals(List.of("Public", "Application", "Administration"),
-        drawerSectionLabels(layout));
-    List<String> adminItems = drawerItemsIn(layout, "Administration");
-    assertTrue(adminItems.contains("Audit log"));
-    assertTrue(adminItems.contains("Active sessions"));
-    assertTrue(adminItems.contains("Role administration"));
+  @DisplayName("admin: administration entries")
+  void admin() {
+    signIn(AuthorizationRole.ADMIN, AuthorizationRole.TEAM);
+    List<String> nav = navTexts();
+    assertTrue(nav.containsAll(List.of("Applications", "Audit log", "Sessions", "Roles")),
+        nav.toString());
   }
 
   @Test
-  @DisplayName("beforeEnter rebuilds the auth-action slot — login → logout swap")
-  void beforeEnterRebuildsAuthSlot() throws Exception {
-    MainLayout layout = new MainLayout();
-    assertEquals("Sign in", authButtonText(layout));
-
-    SubjectStores.subjectStore().setCurrentSubject(
-        new AppUser(13L, "Eve", EnumSet.of(AuthorizationRole.APPLICANT)), AppUser.class);
-    layout.beforeEnter(null);
-
-    assertEquals("Sign out", authButtonText(layout),
-        "beforeEnter must rebuild the auth slot to reflect the new subject");
+  @DisplayName("the footer links to the website's privacy notice and imprint")
+  void footer() {
+    navigate(PublicHomeView.class);
+    MainLayout layout = find(MainLayout.class).single();
+    String html = layout.getElement().getOuterHTML();
+    assertTrue(html.contains("https://skadisquad.com/datenschutz/"));
+    assertTrue(html.contains("https://skadisquad.com/impressum/"));
   }
 
-  // ── helpers — reflection on the private Div slot fields ────────
-
-  private static String authButtonText(MainLayout layout) throws Exception {
-    Div slot = privateDiv(layout, "authActionSlot");
-    Button btn = (Button) slot.getChildren().findFirst().orElseThrow();
-    return btn.getText();
+  private List<String> navTexts() {
+    navigate(PublicHomeView.class);
+    Nav nav = find(Nav.class).single();
+    return descendants(nav)
+        .filter(HasText.class::isInstance)
+        .map(c -> ((HasText) c).getText())
+        .filter(text -> text != null && !text.isBlank())
+        .toList();
   }
 
-  private static List<String> drawerSectionLabels(MainLayout layout) throws Exception {
-    Div slot = privateDiv(layout, "drawerSlot");
-    return allDescendants(slot)
-        .filter(SideNav.class::isInstance)
-        .map(SideNav.class::cast)
-        .map(SideNav::getLabel)
-        .collect(Collectors.toList());
+  private static Stream<Component> descendants(Component root) {
+    return Stream.concat(Stream.of(root),
+        root.getChildren().flatMap(MainLayoutBrowserlessTest::descendants));
   }
 
-  private static List<String> drawerItemsIn(MainLayout layout, String section) throws Exception {
-    Div slot = privateDiv(layout, "drawerSlot");
-    return allDescendants(slot)
-        .filter(SideNav.class::isInstance)
-        .map(SideNav.class::cast)
-        .filter(s -> section.equals(s.getLabel()))
-        .findFirst()
-        .map(s -> s.getItems().stream()
-            .map(SideNavItem::getLabel)
-            .collect(Collectors.toList()))
-        .orElse(List.of());
-  }
-
-  private static Div privateDiv(MainLayout layout, String name) throws Exception {
-    Field f = MainLayout.class.getDeclaredField(name);
-    f.setAccessible(true);
-    return (Div) f.get(layout);
-  }
-
-  private static Stream<Component> allDescendants(Component root) {
-    return Stream.concat(
-        Stream.of(root),
-        root.getChildren().flatMap(MainLayoutBrowserlessTest::allDescendants));
+  private static void signIn(AuthorizationRole... roles) {
+    EnumSet<AuthorizationRole> set = EnumSet.noneOf(AuthorizationRole.class);
+    set.addAll(List.of(roles));
+    SubjectStores.subjectStore().setCurrentSubject(new AppUser(11L, "Bob", set), AppUser.class);
   }
 }

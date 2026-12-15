@@ -43,8 +43,8 @@ class I18nBundleLoadingTest {
           "translations_de.properties must be on the classpath");
       Properties props = new Properties();
       props.load(new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
-      assertEquals("Start", props.getProperty("nav.home"),
-          "nav.home in German must be 'Start' — wrong = file is "
+      assertEquals("Meine Bewerbung", props.getProperty("nav.myApplication"),
+          "nav.myApplication in German must be 'Meine Bewerbung' — wrong = file is "
               + "either truncated, badly encoded or out of sync");
       assertEquals("Anmelden", props.getProperty("common.signIn"));
     }
@@ -54,7 +54,7 @@ class I18nBundleLoadingTest {
   @DisplayName("AppI18NProvider with Locale.GERMAN returns German translation")
   void appProviderReturnsGerman() {
     AppI18NProvider provider = new AppI18NProvider();
-    assertEquals("Start", provider.getTranslation("nav.home", Locale.GERMAN));
+    assertEquals("Meine Bewerbung", provider.getTranslation("nav.myApplication", Locale.GERMAN));
     assertEquals("Anmelden",
         provider.getTranslation("common.signIn", Locale.GERMAN));
   }
@@ -63,7 +63,7 @@ class I18nBundleLoadingTest {
   @DisplayName("AppI18NProvider with Locale.ENGLISH returns English translation")
   void appProviderReturnsEnglish() {
     AppI18NProvider provider = new AppI18NProvider();
-    assertEquals("Home", provider.getTranslation("nav.home", Locale.ENGLISH),
+    assertEquals("My application", provider.getTranslation("nav.myApplication", Locale.ENGLISH),
         "AppI18NProvider must NOT fall back to the JVM default locale when "
             + "the requested locale has no explicit bundle file. The whole "
             + "point of this provider is to disable that fallback.");
@@ -76,8 +76,8 @@ class I18nBundleLoadingTest {
   void appProviderUnknownLocaleFallsBackToDefault() {
     AppI18NProvider provider = new AppI18NProvider();
     // French has no bundle → falls through to translations.properties (English)
-    assertEquals("Home",
-        provider.getTranslation("nav.home", Locale.FRENCH));
+    assertEquals("My application",
+        provider.getTranslation("nav.myApplication", Locale.FRENCH));
   }
 
   @Test
@@ -90,7 +90,7 @@ class I18nBundleLoadingTest {
     // machine — but we keep the test as a reference for future readers.
     DefaultI18NProvider provider =
         new DefaultI18NProvider(List.of(Locale.ENGLISH, Locale.GERMAN));
-    String englishLookup = provider.getTranslation("nav.home", Locale.ENGLISH);
+    String englishLookup = provider.getTranslation("nav.myApplication", Locale.ENGLISH);
     assertNotNull(englishLookup,
         "DefaultI18NProvider should at least return SOMETHING for any key");
   }

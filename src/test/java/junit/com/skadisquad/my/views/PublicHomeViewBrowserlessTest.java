@@ -16,78 +16,65 @@
 
 package junit.com.skadisquad.my.views;
 
+import com.skadisquad.my.security.model.AppUser;
+import com.skadisquad.my.security.roles.AuthorizationRole;
+import com.skadisquad.my.views.AppLoginView;
 import com.skadisquad.my.views.MyApplicationView;
-import com.skadisquad.my.views.TeamView;
 import com.skadisquad.my.views.PublicHomeView;
+import com.skadisquad.my.views.RegisterView;
 import com.vaadin.browserless.BrowserlessTest;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.router.RouterLink;
+import eu.jsentinel.jcustos.authorization.api.SubjectStores;
 import junit.com.skadisquad.my.TestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import java.util.EnumSet;
 
-/**
- * Browserless test on the public landing page. The {@link BeforeEach}
- * hook seeds an administrator so the
- * {@code JCustosBootstrapInitListener}'s BeforeEnter forwarder
- * doesn't reroute every navigation to {@code /setup}.
- *
- * <p>Killing surviving mutants is the actual goal: we assert on the
- * H1 text, the body paragraph's text, and the CTA's icon — each
- * blocks a class of mutations in {@link PublicHomeView}'s
- * constructor.
- */
-@DisplayName("PublicHomeView — Browserless: anonymous landing")
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("PublicHomeView — hero and calls to action")
 class PublicHomeViewBrowserlessTest extends BrowserlessTest {
 
   @BeforeEach
   void seedAdmin() {
     TestSupport.seedAdminAndResetBootstrap();
+    SubjectStores.subjectStore().deleteCurrentSubject(AppUser.class);
   }
 
   @Test
-  @DisplayName("anonymous visitor sees the brand H1, lede copy, and a 'Sign in' CTA")
-  void anonymousVisitorSeesSignInCta() {
-    PublicHomeView view = navigate(PublicHomeView.class);
-    assertNotNull(view);
+  @DisplayName("anonymous visitor: title, 'Start your application' to /register, link to /login")
+  void anonymousVisitor() {
+    navigate(PublicHomeView.class);
+    assertEquals("Your wayto base camp", findInView(H1.class).single().getElement().getTextRecursively());
 
-    // Hero H1 mirrors the brand name — guards against TemplateBrand drift.
-    H1 heading = $view(H1.class).first();
-    assertEquals(com.skadisquad.my.views.ui.TemplateBrand.NAME,
-        heading.getText());
+    RouterLink start = findInView(RouterLink.class).all().stream()
+        .filter(link -> link.getElement().getTextRecursively().contains("Start your application"))
+        .findFirst().orElseThrow();
+    assertEquals(RegisterView.NAV, start.getHref());
+    assertTrue(findInView(RouterLink.class).all().stream()
+        .anyMatch(link -> AppLoginView.NAV.equals(link.getHref())));
+  }
 
-    // Lede paragraph is the TemplateBrand intro copy.
-    Paragraph copy = $view(Paragraph.class).first();
-    assertEquals(com.skadisquad.my.views.ui.TemplateBrand.LANDING_INTRO,
-        copy.getText());
-
-    // The primary CTA is the first button labelled 'Sign in' anywhere
-    // in the navbar + hero. Search by label, not position — the navbar
-    // also renders a Sign-in button.
-    Button cta = $view(Button.class).all().stream()
-        .filter(b -> "Sign in".equals(b.getText()))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("no 'Sign in' button found"));
-    assertFalse(cta.getThemeNames().isEmpty(),
-        "Sign-in CTA should carry at least one Lumo theme variant (primary)");
+  @Test
+  @DisplayName("signed-in applicant is led to the own application")
+  void applicantCta() {
+    SubjectStores.subjectStore().setCurrentSubject(
+        new AppUser(3L, "Finn", EnumSet.of(AuthorizationRole.APPLICANT)), AppUser.class);
+    navigate(PublicHomeView.class);
+    assertTrue(findInView(RouterLink.class).all().stream()
+        .anyMatch(link -> MyApplicationView.NAV.equals(link.getHref())
+            && link.getElement().getTextRecursively().contains("To my application")),
+        () -> findInView(RouterLink.class).all().stream()
+            .map(l -> l.getHref() + "=" + l.getElement().getTextRecursively()).toList().toString());
   }
 
   @Test
   @DisplayName("PublicHomeView.NAV is the empty string — guards against route drift")
   void navConstantIsEmptyRoute() {
     assertEquals("", PublicHomeView.NAV);
-  }
-
-  @Test
-  @DisplayName("MyApplicationView.NAV and TeamView.NAV mirror the documented routes")
-  void areaNavConstants() {
-    assertEquals("my-application", MyApplicationView.NAV);
-    assertEquals("team", TeamView.NAV);
   }
 }

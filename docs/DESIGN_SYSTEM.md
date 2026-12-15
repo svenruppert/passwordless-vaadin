@@ -1,130 +1,67 @@
 # Design system
 
-The template ships with a small, opinionated UI kit so a forked
-project starts looking like a polished product, not a Vaadin demo.
-Everything in this kit follows three principles:
-
-1. **One place to rebrand** — colors, name, tagline and icon live in
-   `TemplateBrand.java` + `styles.css`. Forking? Edit those two files.
-2. **Composable, not abstract** — components are plain Vaadin Flow
-   classes (`Div`, `HorizontalLayout`) wrapped in helpers. No magic,
-   no DI container, no annotation processor. Use them where they
-   fit, ignore where they don't.
-3. **Mutation-tested core, free-form chrome** — security/services/
-   model are mutation-tested at 75-90 %. UI components are free to
-   move; the design system catches up via the brand constants.
+The app uses the design layer **"Unabdingbar"** of the skadisquad.com
+website: dark, calm, cinematic; gold as the only accent; no rounding, no
+shadows. Source of truth on the website side is
+`static/css/unabdingbar.css`; this app mirrors it in
+`src/main/frontend/themes/my-theme/styles.css`.
 
 ## Tokens
 
-CSS custom properties in `src/main/frontend/themes/my-theme/styles.css`.
-Refork the template ⇒ change six tokens and the whole app retheme's.
-
-| Token | Default | Meaning |
+| Token | Value | Use |
 |---|---|---|
-| `--app-brand-50/100/300/500/600/700` | violet scale | Primary palette. Drives Lumo's `--lumo-primary-color`. |
-| `--app-shadow-sm` / `-md` / `-lg` | soft slate | Elevation scale — gentler than Lumo defaults. |
-| `--app-radius-sm` / `-md` / `-lg` / `-pill` | 6/12/20/999 px | Border radii. |
-| `--app-hero-gradient` | radial brand → page | Public hero + setup view backdrop. |
+| `--bg` | `#0B0F16` | page background |
+| `--bg2` | `#121A26` | panels, fields, strip, dialogs |
+| `--gold` | `#C8A15A` | accent, rubric, frames, labels |
+| `--gold-hi` | `#E3C98F` | display titles, sublines, hover |
+| `--text` | `#F1EBDF` | body text |
+| `--muted` | `#B9B3A7` | secondary text |
+| `--hair` / `--hair-soft` | gold 50 % / 22 % | hairlines |
+| `--font-display` | Cinzel 500/600 | uppercase headings with letter-spacing |
+| `--font-quote` | Cormorant Garamond italic 500/600 | sublines, call-to-action titles |
+| `--font-sans` | Inter 400/600 | body |
 
-Lumo overrides live in the same block (`--lumo-font-family`, body /
-secondary / tertiary text color, primary color). These are the only
-places where the template diverges from stock Lumo — replace with
-your own and the whole app follows.
+Lumo's custom properties (`--lumo-*`) and the shared field properties
+(`--vaadin-input-field-*`) are mapped onto these tokens, so standard
+components — TextField, TextArea, Select, Checkbox, Button, Grid, Dialog,
+Notification — follow the design without per-view styling. The color
+scheme is fixed to dark (`@ColorScheme(DARK)` on `AppShell`).
 
-## Java components
+Fonts are self-hosted in the theme (`fonts/`, `fonts.css`), images (logo,
+aurora photo) in `images/`; see `NOTICE` for licences.
 
-All under `com.skadisquad.my.views.ui`.
+## Building blocks
 
-### `TemplateBrand`
+`views/ui/Sq.java` creates the recurring elements; the look lives in the
+matching `sq-*` classes:
 
-Single source of truth: `NAME`, `TAGLINE`, `LANDING_INTRO`, `ICON`,
-plus the CSS-class constants the UI components apply. Never hardcode
-the app name or hero copy elsewhere — read it from here.
+| Helper | Class | Element |
+|---|---|---|
+| `Sq.rubric(text)` | `sq-rubric` | gold Cinzel rubric with the 72 px gold line |
+| `Sq.title(text)` | `sq-title` | page title, Cinzel capitals |
+| `Sq.subline(text)` | `sq-subline` | italic Cormorant subline in light gold |
+| `Sq.lead(text)` / `Sq.muted(text)` | `sq-lead` / `sq-muted` | body paragraphs |
+| `Sq.label(text)` | `sq-label` | small gold Cinzel label (panels, steps) |
+| `Sq.frameLink(title, sub, target)` | `sq-frame` | gold-framed call to action |
+| `Sq.textLink(text, target)` | `sq-textlink` | capitalized link with gold hairline |
+| `Sq.logo(alt)` | `sq-logo` | the SkadiSquad logo |
 
-### `BrandMark`
+Buttons: the default `vaadin-button` is the gold frame with italic
+Cormorant text; `tertiary` is the capitalized Cinzel text link.
 
-Icon + wordmark for the navbar.
+Further components: `MainLayout` (header, navigation, footer),
+`AuthShell` (two-column login/registration frame), `LocaleSwitcher`
+("DE · EN"), `views/application/*` (form sections, status steps, summary).
 
-```java
-addToNavbar(new DrawerToggle(), new BrandMark());
-```
+## Mobile
 
-### `PageHeader`
+Header, hero, status steps, form columns and the auth frame wrap at
+narrow widths (breakpoints 720 px / 640 px, 16 px side gutter); the team
+grid scrolls horizontally inside its container.
 
-H1 + optional subtitle on the left, action slot on the right.
-Used by `DashboardView`. Adopt across admin views for consistent
-page tops:
+## Template admin views
 
-```java
-root.add(new PageHeader("Active sessions",
-    "All sessions across every tenant.")
-    .withActions(new Button("Invalidate all", e -> ...)));
-```
-
-### `MetricTile`
-
-Dashboard tile — icon, label, big number, optional hint.
-
-```java
-new MetricTile(VaadinIcon.USERS, "Registered users", "42", "+6 this week")
-```
-
-Stack 3-4 in a `FlexLayout(.WRAP)` for the dashboard hero row.
-
-### `FeatureCard`
-
-Icon-on-top + heading + body. Used on the public landing page to
-advertise capabilities; reusable in marketing-ish surfaces.
-
-### `EmptyState`
-
-Drop-in empty placeholder for grids and lists.
-
-```java
-grid.setItems(events);
-if (events.isEmpty()) {
-  content.add(new EmptyState(VaadinIcon.RECORDS,
-      "No audit events yet",
-      "Events appear here as soon as someone signs in."));
-}
-```
-
-Add an optional CTA:
-
-```java
-emptyState.withAction(new Button("Refresh", e -> refresh()));
-```
-
-## When to add a new component
-
-Add a UI helper here when:
-
-- The pattern appears in ≥ 3 views (page header, empty state).
-- The pattern carries brand visuals that should stay consistent
-  (cards, metric tiles, hero surfaces).
-
-Keep it out of `ui/` when:
-
-- It's specific to one view (e.g., `AdminRolesView`'s role editor).
-- It's a wrapper around exactly one Vaadin component with one extra
-  CSS class — apply the class directly.
-
-## Rebrand checklist
-
-To take this template for a new product:
-
-1. **Open `TemplateBrand.java`** — change `NAME`, `TAGLINE`,
-   `LANDING_INTRO`, `ICON`. That's the wordmark, navbar, hero copy,
-   document title, all in one shot.
-2. **Open `styles.css`** — change the `--app-brand-*` palette. Six
-   hex values. Lumo's `--lumo-primary-*` will follow because it
-   maps from `--app-brand-600`.
-3. **Open `MainLayout.java`** if you want a different drawer
-   structure. Sections are defined in `buildDrawer()` — add a new
-   `section("Reports", ...)` line and the role-gated visibility
-   handles itself.
-4. **Open `PublicHomeView.java`** — change the three `FeatureCard`s
-   to reflect what your product ships. The hero copy already reads
-   from `TemplateBrand`.
-
-You should be able to demo the rebranded app within 30 minutes.
+Audit, sessions and role administration keep the template's helpers
+(`PageHeader`, `FilterBar`, `EmptyState`, `MetricTile`); their classes
+(`app-card`, `app-tile*`, `app-empty`, `app-muted`) are restyled with the
+same tokens.
