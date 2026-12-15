@@ -23,9 +23,16 @@ import com.skadisquad.my.security.model.InMemoryUserDirectoryPersistence;
 import com.skadisquad.my.security.model.PersistentUserDirectory;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
 import com.skadisquad.my.security.roles.AuthorizationRole;
+import com.skadisquad.my.service.ApplicationService;
+import com.skadisquad.my.service.ApplicationServiceProvider;
+import com.skadisquad.my.service.InMemoryApplicationRepository;
+import com.skadisquad.my.service.RegistrationRateLimiter;
+import com.skadisquad.my.service.RegistrationService;
+import com.skadisquad.my.security.services.PasswordPreflight;
 import eu.jsentinel.jcustos.credential.password.bouncycastle.BouncyCastleHashingServices;
 
 import java.lang.reflect.Field;
+import java.time.Clock;
 import java.util.EnumSet;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -67,6 +74,7 @@ public final class TestSupport {
         new AppUser(1000L, "Administrator",
             EnumSet.of(AuthorizationRole.ADMIN, AuthorizationRole.TEAM)));
     UserDirectoryProvider.setDirectory(seeded);
+    freshApplications();
     resetStaticField(BootstrapWiring.class, "current", null);
     resetAtomicBoolean(JCustosBootstrapInitListener.class, "DONE");
   }
@@ -82,8 +90,26 @@ public final class TestSupport {
         new InMemoryUserDirectoryPersistence(),
         BouncyCastleHashingServices.modern());
     UserDirectoryProvider.setDirectory(empty);
+    freshApplications();
     resetStaticField(BootstrapWiring.class, "current", null);
     resetAtomicBoolean(JCustosBootstrapInitListener.class, "DONE");
+  }
+
+  /**
+   * Installs a fresh heap-backed {@link ApplicationService} and a
+   * registration service with a fresh rate limiter, both wired to the
+   * current user directory. Returns the application service.
+   */
+  public static ApplicationService freshApplications() {
+    ApplicationService service =
+        new ApplicationService(new InMemoryApplicationRepository(), Clock.systemUTC());
+    ApplicationServiceProvider.set(service);
+    RegistrationService.setShared(new RegistrationService(
+        UserDirectoryProvider::directory,
+        ApplicationServiceProvider::service,
+        RegistrationRateLimiter.withDefaults(),
+        PasswordPreflight::isAcceptable));
+    return service;
   }
 
   private static void resetStaticField(Class<?> owner, String name, Object value) {

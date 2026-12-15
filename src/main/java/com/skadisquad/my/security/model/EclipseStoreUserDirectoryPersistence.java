@@ -18,6 +18,7 @@ package com.skadisquad.my.security.model;
 
 import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.security.bootstrap.JCustosStorageProvider;
+import com.skadisquad.my.security.storage.AppDataRoot;
 import org.eclipse.store.storage.embedded.types.EmbeddedStorageManager;
 
 import java.util.HashMap;
@@ -27,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Production-default {@link UserDirectoryPersistence}. Holds the user
- * map as the root of the application-owned Eclipse-Store manager —
+ * map in the {@link AppDataRoot} of the application-owned Eclipse-Store manager —
  * the {@code app()} half of the single {@link JCustosStorageProvider}
  * storage pair, <strong>not</strong> a second independent storage.
  *
@@ -49,7 +50,7 @@ public final class EclipseStoreUserDirectoryPersistence
     implements UserDirectoryPersistence, HasLogger {
 
   private final EmbeddedStorageManager manager;
-  private volatile AppUsersRoot root;
+  private volatile AppDataRoot root;
 
   /** Production: persist on the shared {@code app()} store of the pair. */
   public EclipseStoreUserDirectoryPersistence() {
@@ -92,30 +93,21 @@ public final class EclipseStoreUserDirectoryPersistence
   }
 
   /**
-   * Resolves (and, on a fresh store, installs) the {@link AppUsersRoot}
-   * as the root of the application-owned manager. The user directory is
-   * the sole owner of the app-store root.
+   * Binds to the shared {@link AppDataRoot} of the application-owned
+   * manager (users and applications live side by side there).
    */
   private void ensureRoot() {
     if (root != null) return;
-    Object loaded = manager.root();
-    if (loaded instanceof AppUsersRoot existing) {
-      root = existing;
-      logger().info("EclipseStoreUserDirectoryPersistence: bound to app store ({} users present)",
-          root.users.size());
-    } else if (loaded == null) {
-      root = new AppUsersRoot();
-      manager.setRoot(root);
-      manager.storeRoot();
-      logger().info("EclipseStoreUserDirectoryPersistence: initialised fresh user root on the app store");
-    } else {
-      throw new IllegalStateException(
-          "Unexpected app-store root type: " + loaded.getClass().getName()
-              + " — expected " + AppUsersRoot.class.getName());
-    }
+    root = AppDataRoot.bind(manager);
+    logger().info("EclipseStoreUserDirectoryPersistence: bound to app store ({} users present)",
+        root.users.size());
   }
 
-  /** Eclipse-Store root container. Public type so EclipseStore can map it. */
+  /**
+   * Root type of stores written before applications existed. Only read —
+   * {@link AppDataRoot#bind} migrates it. Eclipse Store resolves types by
+   * class name, so this class must keep its name.
+   */
   public static final class AppUsersRoot {
     public final Map<String, StoredUser> users = new ConcurrentHashMap<>();
   }

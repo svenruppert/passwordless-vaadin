@@ -40,6 +40,9 @@ public interface UserDirectory {
     return findByCredentials(credentials).isPresent();
   }
 
+  /** {@code true} when an account with this login name exists. */
+  boolean hasUsername(String username);
+
   Optional<AppUser> findById(Long id);
 
   Stream<AppUser> all();

@@ -114,6 +114,11 @@ public final class PersistentUserDirectory implements UserDirectory, HasLogger {
   }
 
   @Override
+  public boolean hasUsername(String username) {
+    return username != null && byUsername.containsKey(username);
+  }
+
+  @Override
   public Optional<AppUser> findById(Long id) {
     return Optional.ofNullable(byId.get(id));
   }
