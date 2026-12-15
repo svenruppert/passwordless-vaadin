@@ -1,92 +1,165 @@
 # my.skadisquad.com
 
-Applications for **SkadiSquad**, an arctic winter training.
+Applications for **SkadiSquad**, an arctic winter training. The app
+replaces the application form of the website skadisquad.com: applicants
+create an account, write their application over time, submit it, follow
+its status and can delete their account and data. The team reviews the
+applications.
 
 This repository is the companion code of the article series
 **"Passwordless Vaadin: From Passkeys to Hardware Keys"**. Each part of
-the series has its own tag. This first state is the starting point of
-part 1: an empty application with a classic password login. Passkeys
-and hardware keys (WebAuthn, built on webauthn4j) follow in later parts.
+the series has its own tag. This state is the starting point of part 1:
+a classic **password login** (jCustos). Passkeys and hardware keys
+(WebAuthn, hand-built on webauthn4j) follow in later parts.
 
 ## Stack
 
 | Concern | Choice |
 |---|---|
-| UI | Vaadin Flow 25.3 (`vaadin-core`), Lumo theme |
-| Runtime | Java 26, Jetty 12.1 (WAR on `jetty:run`, or embedded fat-jar) |
+| UI | Vaadin Flow 25.3 (`vaadin-core`), Lumo with the SkadiSquad theme |
+| Runtime | Java 26, Jetty 12.1 (WAR on `jetty:run`, or embedded fat jar) |
 | Security frame | jCustos: password login, sessions, roles, audit log |
-| Persistence | Eclipse Store (users, sessions, audit events) |
-| Tests | JUnit + Vaadin Browserless, PIT mutation testing |
+| Persistence | Eclipse Store, local data directory (users, sessions, audit, applications) |
+| Tests | JUnit + Vaadin Browserless (no mocks), PIT mutation testing |
 
 ## Roles and views
 
 | Route | View | Visible for |
 |---|---|---|
-| `/` | Start page | everyone |
-| `/login` | Login | everyone |
+| `/` | Start page: hero, "Bewerbung beginnen", three steps | everyone |
+| `/login` | Login with e-mail and password | everyone |
+| `/register` | Create an applicant account | everyone |
+| `/my-application` | Own application: status, form, submit/withdraw, delete account | `APPLICANT` |
+| `/team` | Submitted applications: filter, detail, review, decision | `TEAM` |
 | `/setup` | First-admin bootstrap | until the first admin exists |
-| `/my-application` | My application (placeholder) | `APPLICANT` |
-| `/team` | Team area (placeholder) | `TEAM` |
 | `/audit`, `/admin/sessions`, `/admin/roles` | Administration | `ADMIN` |
 
-The bootstrap administrator gets `ADMIN` and `TEAM`. Further users
-(applicants, team members) are created in the role administration.
+Applicants register themselves and get the role `APPLICANT` only. The
+bootstrap administrator gets `ADMIN` and `TEAM`; further team members are
+granted `TEAM` in the role administration.
 
-## Quick start
+### Application life cycle
+
+`DRAFT` → `SUBMITTED` → `IN_REVIEW` → `ACCEPTED` / `REJECTED`.
+Every change of a draft is saved immediately. Submitting requires all
+required answers and the consent to the privacy notice. Until the team
+decides, the applicant may withdraw — the application becomes a draft
+again. The team never sees drafts. Voluntary health data is only stored
+with the applicant's explicit consent (Art. 9 GDPR) and is only visible in
+the team area. "Konto und Daten löschen" removes application, account and
+stored sessions.
+
+## Data
+
+All data lives in the local data directory (default `./data`, git-ignored):
+
+| Directory | Content |
+|---|---|
+| `jcustos-store/` | jCustos framework store: audit events, sessions, versions |
+| `app-store/` | application store: user directory and applications |
+| `jcustos/bootstrap.token` | one-time token for `/setup` |
+
+Nothing is sent to other servers, with one exception: the password check
+at registration asks the Have-I-Been-Pwned range API with the first five
+hex characters of the password's SHA-1 hash (k-anonymity). Disable it with
+`-Dapp.hibp.enabled=false`.
+
+## Quick start (development)
 
 ```bash
 ./mvnw                              # default goal = jetty:run on :8080
 ```
 
-The first start prints a one-time bootstrap token to the log and writes
-it to `./data/jcustos/bootstrap.token`. Open `http://localhost:8080/login`
-— you are redirected to `/setup` until you have used the token to create
-the first administrator. Runtime data lives in `./data/` (git-ignored).
+The first start prints a one-time bootstrap token to the log and writes it
+to `./data/jcustos/bootstrap.token`. Open `http://localhost:8080/login` —
+you are redirected to `/setup` until you have used the token to create the
+first administrator.
 
-The session cookie is called `SKADIMY_SESSION` (HttpOnly), so the app
-does not collide with other applications on `localhost`.
-
-## Build commands
+## Build
 
 ```bash
-./mvnw clean verify                                 # compile, unit + browserless tests, SpotBugs
+./mvnw clean verify                                 # compile, tests, SpotBugs (~11 min: hash calibration)
 ./mvnw -Pproduction package                         # production WAR
-./mvnw -P production,_shadejar -DskipTests package  # standalone Jetty fat-jar
-java -jar target/application.jar                    # run the fat-jar (127.0.0.1:8080)
+./mvnw -P production,_shadejar -DskipTests package  # self-contained fat jar target/application.jar
 ./mvnw -P_mutation-gate \
        org.pitest:pitest-maven:mutationCoverage \
        verify                                       # PIT + enforce coverage floors
 ```
 
+## Running the fat jar
+
+```bash
+java -jar target/application.jar
+```
+
+Every setting is a system property or, alternatively, an environment
+variable:
+
+| System property | Environment | Default | Meaning |
+|---|---|---|---|
+| `app.host` | `APP_HOST` | `127.0.0.1` | bind address |
+| `app.port` | `APP_PORT` | `8080` | HTTP port |
+| `app.forwarded` | `APP_FORWARDED` | `false` | trust `Forwarded` / `X-Forwarded-*` headers of a reverse proxy |
+| `app.storage.dir` | `APP_STORAGE_DIR` | `./data` | data directory |
+| `app.default.locale` | `APP_DEFAULT_LOCALE` | `de` | default UI language (`de` or `en`) |
+| `app.hibp.enabled` | – | `true` | Have-I-Been-Pwned check at registration |
+
+Example behind a TLS-terminating reverse proxy on the same host:
+
+```bash
+APP_HOST=127.0.0.1 APP_PORT=8090 APP_FORWARDED=true \
+APP_STORAGE_DIR=/path/to/data \
+java -jar application.jar
+```
+
+or with system properties:
+
+```bash
+java -Dapp.host=127.0.0.1 -Dapp.port=8090 -Dapp.forwarded=true \
+     -Dapp.storage.dir=/path/to/data -jar application.jar
+```
+
+With `app.forwarded=true` the app takes client address and scheme from the
+proxy headers; the session cookie `SKADIMY_SESSION` (always `HttpOnly`)
+then also carries `Secure` when the proxy forwards `X-Forwarded-Proto:
+https`. Only enable it when the app is reachable through the proxy alone
+(bind to `127.0.0.1`).
+
+## Languages
+
+German is the default (the website addresses visitors with "Du"); English
+is the second language, switchable in the header ("DE · EN", or `?lang=en`).
+All texts are in `src/main/resources/vaadin-i18n/translations*.properties`.
+
 ## Architecture at a glance
 
 ```
 src/main/java/com/skadisquad/my/
-├── Application.java             ← embedded Jetty launcher (fat-jar mode)
+├── Application.java             ← embedded Jetty launcher (fat jar)
 ├── AppShell.java                ← @Push, theme, viewport
 ├── AppServlet.java              ← VaadinServlet
 ├── SessionCookieConfigurer.java ← session cookie name SKADIMY_SESSION
-├── i18n/                        ← I18n.tr facade + AppI18NProvider
+├── domain/                      ← Application, sections (value objects), status, options
+├── service/                     ← ApplicationService, RegistrationService, AccountService, repositories
+├── i18n/                        ← I18n.tr facade, AppI18NProvider, AppLocales
 ├── security/
-│   ├── bootstrap/               ← BootstrapExtension SPI, layered wiring
+│   ├── bootstrap/               ← jCustos wiring, storage pair
 │   ├── model/                   ← AppUser, persistent user directory
 │   ├── roles/                   ← ADMIN / TEAM / APPLICANT, @VisibleFor
-│   ├── permissions/             ← permission catalog
+│   ├── storage/                 ← AppStoragePaths, AppDataRoot (Eclipse Store root)
 │   └── services/                ← authentication, authorization, password preflight
 └── views/
-    ├── ui/                      ← design system components
-    ├── MainLayout.java          ← AppLayout shell, role-gated drawer
-    ├── PublicHomeView.java      ← start page
-    ├── AppLoginView.java        ← login
-    ├── SetupView.java           ← first-admin bootstrap
-    ├── MyApplicationView.java   ← applicant area (placeholder)
-    ├── TeamView.java            ← team area (placeholder)
-    └── AdminRolesView / AuditView / SessionsView
+    ├── ui/                      ← design building blocks (Sq, AuthShell, LocaleSwitcher)
+    ├── application/             ← application form, status steps, summary
+    ├── MainLayout.java          ← header, navigation, footer
+    ├── PublicHomeView / AppLoginView / RegisterView
+    ├── MyApplicationView / TeamView
+    └── SetupView / AdminRolesView / AuditView / SessionsView
 ```
 
-Branding lives in `views/ui/TemplateBrand.java` and the
-`--app-brand-*` tokens in `src/main/frontend/themes/my-theme/styles.css`.
-Design-system notes: [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
+The design follows the website's "Unabdingbar" layer: tokens and
+components in `src/main/frontend/themes/my-theme/styles.css`, fonts
+self-hosted in the theme (see `NOTICE`).
 
 ## Origin
 
@@ -94,4 +167,5 @@ Started from Sven Ruppert's `core-vaadin-project-template`.
 
 ## License
 
-European Union Public Licence 1.2 — see [`LICENSE`](LICENSE).
+European Union Public Licence 1.2 — see [`LICENSE`](LICENSE). Fonts and
+images: see [`NOTICE`](NOTICE).
