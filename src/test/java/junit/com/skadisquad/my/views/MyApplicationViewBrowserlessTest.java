@@ -16,16 +16,23 @@
 
 package junit.com.skadisquad.my.views;
 
+import com.skadisquad.my.domain.Application;
+import com.skadisquad.my.domain.ApplicationStatus;
 import com.skadisquad.my.security.model.AppUser;
+import com.skadisquad.my.security.model.UserDirectoryProvider;
 import com.skadisquad.my.security.roles.AuthorizationRole;
+import com.skadisquad.my.service.ApplicationService;
 import com.skadisquad.my.views.AppLoginView;
 import com.skadisquad.my.views.MyApplicationView;
 import com.skadisquad.my.views.PublicHomeView;
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
 import eu.jsentinel.jcustos.authorization.api.SubjectStores;
+import junit.com.skadisquad.my.ApplicationSamples;
 import junit.com.skadisquad.my.TestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,13 +41,21 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("MyApplicationView — applicant-only placeholder")
+@DisplayName("MyApplicationView — draft, autosave, submit, withdraw, access")
 class MyApplicationViewBrowserlessTest extends BrowserlessTest {
 
+  private static final AppUser FINN =
+      new AppUser(22L, "Finn", EnumSet.of(AuthorizationRole.APPLICANT));
+
+  private ApplicationService applications;
+
   @BeforeEach
-  void seedAdmin() {
+  void setUp() {
     TestSupport.seedAdminAndResetBootstrap();
+    applications = TestSupport.freshApplications();
     SubjectStores.subjectStore().deleteCurrentSubject(AppUser.class);
   }
 
@@ -59,15 +74,99 @@ class MyApplicationViewBrowserlessTest extends BrowserlessTest {
   }
 
   @Test
-  @DisplayName("applicant sees heading, own name and the empty state")
-  void applicantSeesPlaceholder() {
-    SubjectStores.subjectStore().setCurrentSubject(
-        new AppUser(22L, "Finn", EnumSet.of(AuthorizationRole.APPLICANT)), AppUser.class);
+  @DisplayName("applicant sees the title and gets a draft created on first visit")
+  void firstVisitCreatesDraft() {
+    signIn();
+    navigate(MyApplicationView.class);
+    assertEquals("My application", findInView(H1.class).single().getText());
+    Application draft = applications.findOwn(FINN.id()).orElseThrow();
+    assertEquals(ApplicationStatus.DRAFT, draft.status());
+    assertEquals("Finn", draft.content().contact().name());
+  }
 
+  @Test
+  @DisplayName("every change is saved to the draft right away")
+  void autosave() {
+    signIn();
+    navigate(MyApplicationView.class);
+    TextField timeframe = findInView(TextField.class).all().stream()
+        .filter(f -> "Preferred time frame".equals(f.getLabel())).findFirst().orElseThrow();
+    test(timeframe).setValue("February 2027");
+    TextArea why = findInView(TextArea.class).all().stream()
+        .filter(f -> "Why this training?".equals(f.getLabel())).findFirst().orElseThrow();
+    test(why).setValue("Cold and quiet.");
+
+    Application stored = applications.findOwn(FINN.id()).orElseThrow();
+    assertEquals("February 2027", stored.content().scope().timeframe());
+    assertEquals("Cold and quiet.", stored.content().motivation().why());
+  }
+
+  @Test
+  @DisplayName("an incomplete form is not submitted")
+  void incompleteNotSubmitted() {
+    signIn();
+    navigate(MyApplicationView.class);
+    test(findInView(Button.class).id(MyApplicationView.ID_SUBMIT)).click();
+    assertEquals(ApplicationStatus.DRAFT, applications.findOwn(FINN.id()).orElseThrow().status());
+  }
+
+  @Test
+  @DisplayName("a complete form is submitted, becomes read-only and can be withdrawn")
+  void submitAndWithdraw() {
+    applications.openOrCreate(FINN.id(), "Finn", "finn@example.org");
+    applications.saveDraft(FINN.id(), ApplicationSamples.complete("Finn", "finn@example.org"))
+        .getOrThrow();
+    signIn();
     navigate(MyApplicationView.class);
 
-    assertEquals("My application", $view(H1.class).first().getText());
-    assertEquals("Signed in as Finn", $view(Paragraph.class).first().getText());
-    assertEquals("No application yet", $view(H3.class).first().getText());
+    test(findInView(Button.class).id(MyApplicationView.ID_SUBMIT)).click();
+    assertEquals(ApplicationStatus.SUBMITTED,
+        applications.findOwn(FINN.id()).orElseThrow().status());
+    assertTrue(findInView(TextArea.class).all().stream().allMatch(TextArea::isReadOnly),
+        "after submitting the form is read-only");
+    assertTrue(findInView(Button.class).withId(MyApplicationView.ID_SUBMIT).all().isEmpty());
+
+    test(findInView(Button.class).id(MyApplicationView.ID_WITHDRAW)).click();
+    test(find(ConfirmDialog.class).single()).confirm();
+    assertEquals(ApplicationStatus.DRAFT, applications.findOwn(FINN.id()).orElseThrow().status());
+    assertFalse(findInView(TextArea.class).all().getFirst().isReadOnly());
+  }
+
+  @Test
+  @DisplayName("the team's decision and note are shown to the applicant")
+  void decisionIsShown() {
+    applications.openOrCreate(FINN.id(), "Finn", "finn@example.org");
+    applications.submit(FINN.id(), ApplicationSamples.complete("Finn", "finn@example.org"))
+        .getOrThrow();
+    applications.decide(FINN.id(), ApplicationStatus.ACCEPTED, "See you in March.").getOrThrow();
+    signIn();
+    navigate(MyApplicationView.class);
+
+    String note = findInView(com.vaadin.flow.component.html.Div.class)
+        .id(MyApplicationView.ID_STATUS_NOTE).getElement().getTextRecursively();
+    assertTrue(note.contains("Accepted"), note);
+    assertTrue(note.contains("See you in March."), note);
+    assertTrue(findInView(Button.class).withId(MyApplicationView.ID_WITHDRAW).all().isEmpty(),
+        "a decided application cannot be withdrawn");
+  }
+
+  @Test
+  @DisplayName("'Delete account and data' removes application and account")
+  void deleteAccount() {
+    UserDirectoryProvider.directory().addUser("finn@example.org", "Nordlicht-2027-Basislager", FINN);
+    signIn();
+    navigate(MyApplicationView.class);
+    assertTrue(applications.findOwn(FINN.id()).isPresent());
+
+    test(findInView(Button.class).id(MyApplicationView.ID_DELETE_ACCOUNT)).click();
+    test(find(ConfirmDialog.class).single()).confirm();
+
+    assertTrue(applications.findOwn(FINN.id()).isEmpty());
+    assertFalse(UserDirectoryProvider.directory().hasUsername("finn@example.org"));
+    assertTrue(UserDirectoryProvider.directory().findById(FINN.id()).isEmpty());
+  }
+
+  private static void signIn() {
+    SubjectStores.subjectStore().setCurrentSubject(FINN, AppUser.class);
   }
 }
