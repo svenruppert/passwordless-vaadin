@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-my.skadisquad.com — applications for SkadiSquad, an arctic winter training. Companion code of the article series "Passwordless Vaadin: From Passkeys to Hardware Keys"; this repository becomes public (one tag per part), so it must never contain credentials, server/proxy configuration, deployment scripts with host data or personal data. Started from `core-vaadin-project-template`. Vaadin Flow 25.3 application using Java 26, packaged as a WAR, deployed on Jetty 12.1. Uses `vaadin-core` (free components only, Hilla disabled). Parent POM is `com.svenruppert:dependencies:06.02.05` which provides plugin and dependency version management. **`pom.xml` is the authoritative version reference — see "Source of truth" at the end of this file.**
+my.skadisquad.com — applications for SkadiSquad, an arctic winter training. Companion code of the article series "Passwordless Vaadin: From Passkeys to Hardware Keys"; this repository becomes public (one tag per part), so it must never contain credentials, server/proxy configuration, deployment scripts with host data or personal data. Started from `core-vaadin-project-template`. Vaadin Flow 25.4 application using Java 26, packaged as a WAR, deployed on Jetty 12.1. Uses `vaadin-core` (free components only, Hilla disabled). Parent POM is `com.svenruppert:dependencies:06.02.05` which provides plugin and dependency version management. **`pom.xml` is the authoritative version reference — see "Source of truth" at the end of this file.**
 
 ## Build & Run Commands
 
@@ -87,7 +87,7 @@ The current versions snapshot is:
 |---|---|
 | Parent (`com.svenruppert:dependencies`) | `06.02.05` |
 | JDK / `maven.compiler.release` | `26` |
-| `vaadin.version` | `25.3.10` |
+| `vaadin.version` | `25.4.0` |
 | `jetty.version` | `12.1.12` |
 | `jcustos.version` | `00.85.00` |
 | `nano-vaadin-jetty.version` | `04.00.00` |

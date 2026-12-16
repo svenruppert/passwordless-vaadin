@@ -41,6 +41,8 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.textfield.Autocomplete;
+import com.vaadin.flow.component.textfield.HasAutocomplete;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
@@ -102,9 +104,21 @@ public class AppLoginView
     wrapper.add(shell);
     wrapper.expand(shell);
 
+    // Let password managers recognize the jCustos fields as a sign-in form.
+    applyAutocomplete(TF_USERNAME_ID, Autocomplete.USERNAME);
+    applyAutocomplete(PF_PASSWORD_ID, Autocomplete.CURRENT_PASSWORD);
+
     // jCustos's LoginView doesn't bind Enter to the login button.
     Shortcuts.addShortcutListener(this,
         this::clickLoginButton, Key.ENTER).listenOn(this);
+  }
+
+  private void applyAutocomplete(String fieldId, Autocomplete autocomplete) {
+    walk(this)
+        .filter(HasAutocomplete.class::isInstance)
+        .filter(c -> c.getId().map(fieldId::equals).orElse(false))
+        .map(HasAutocomplete.class::cast)
+        .forEach(field -> field.setAutocomplete(autocomplete));
   }
 
   private void clickLoginButton() {

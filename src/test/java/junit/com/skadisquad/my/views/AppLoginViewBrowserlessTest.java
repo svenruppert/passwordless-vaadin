@@ -20,6 +20,10 @@ import com.skadisquad.my.views.AppLoginView;
 import com.skadisquad.my.views.SetupView;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.textfield.Autocomplete;
+import com.vaadin.flow.component.textfield.PasswordField;
+import com.vaadin.flow.component.textfield.TextField;
+import eu.jsentinel.jcustos.authorization.LoginView;
 import junit.com.skadisquad.my.TestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -55,5 +59,15 @@ class AppLoginViewBrowserlessTest extends BrowserlessTest {
   @DisplayName("SetupView.NAV ('setup') is the forwarder target")
   void setupViewNavConstant() {
     assertEquals("setup", SetupView.NAV);
+  }
+
+  @Test
+  @DisplayName("e-mail and password fields carry autocomplete hints for password managers")
+  void fieldsCarryAutocompleteHints() {
+    navigate(AppLoginView.class);
+    TextField username = findInView(TextField.class).id(LoginView.TF_USERNAME_ID);
+    PasswordField password = findInView(PasswordField.class).id(LoginView.PF_PASSWORD_ID);
+    assertEquals(Autocomplete.USERNAME, username.getAutocomplete());
+    assertEquals(Autocomplete.CURRENT_PASSWORD, password.getAutocomplete());
   }
 }

@@ -16,7 +16,7 @@ a classic **password login** (jCustos). Passkeys and hardware keys
 
 | Concern | Choice |
 |---|---|
-| UI | Vaadin Flow 25.3 (`vaadin-core`), Lumo with the SkadiSquad theme |
+| UI | Vaadin Flow 25.4 (`vaadin-core`), Lumo with the SkadiSquad theme |
 | Runtime | Java 26, Jetty 12.1 (WAR on `jetty:run`, or embedded fat jar) |
 | Security frame | jCustos: password login, sessions, roles, audit log |
 | Persistence | Eclipse Store, local data directory (users, sessions, audit, applications) |
@@ -85,6 +85,15 @@ first administrator.
        org.pitest:pitest-maven:mutationCoverage \
        verify                                       # PIT + enforce coverage floors
 ```
+
+The frontend build needs Node.js 26; if an older version is installed,
+Vaadin downloads Node.js 26 into `~/.vaadin`. On slim Linux images the
+Node.js 26 binaries also need the `libatomic1` package.
+
+To check the app against a strict Content Security Policy without enforcing
+it, start it with `-Dvaadin.contentSecurityPolicy=warn`: Vaadin then sends a
+`Content-Security-Policy-Report-Only` header and logs every server-side call
+that would break under the strict policy.
 
 ## Running the fat jar
 

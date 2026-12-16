@@ -80,8 +80,8 @@ public class LocaleSwitcher extends Div implements HasLogger {
       session.setAttribute(SessionPreferencesInitListener.ATTR_LOCALE, locale);
     }
     ui.setLocale(locale);
-    ui.getPage().executeJs(
-        "window.location.href = window.location.pathname + '?lang=' + $0",
-        locale.getLanguage());
+    String path = ui.getInternals().getActiveViewLocation().getPath();
+    ui.getPage().setLocation("./" + path + "?" + SessionPreferencesInitListener.PARAM_LANG
+        + "=" + locale.getLanguage());
   }
 }
