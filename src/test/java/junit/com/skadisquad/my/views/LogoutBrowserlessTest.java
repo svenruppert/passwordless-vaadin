@@ -27,6 +27,7 @@ import com.skadisquad.my.views.MyApplicationView;
 import com.skadisquad.my.views.TeamView;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -123,6 +125,35 @@ class LogoutBrowserlessTest extends BrowserlessTest {
 
     assertEquals(SessionStatus.REVOKED, record(sessionId).status());
     assertTrue(invalidated(httpSession));
+  }
+
+  @Test
+  @DisplayName("sign-out sends an English session to /login?lang=en, the login stays English")
+  void signOutKeepsEnglish() {
+    assertLanguageSurvives(Locale.ENGLISH, "Sign in");
+  }
+
+  @Test
+  @DisplayName("sign-out sends a German session to /login?lang=de, the login stays German")
+  void signOutKeepsGerman() {
+    assertLanguageSurvives(Locale.GERMAN, "Anmelden");
+  }
+
+  private void assertLanguageSurvives(Locale language, String loginText) {
+    SubjectStores.subjectStore().setCurrentSubject(FINN, AppUser.class);
+    navigate(MyApplicationView.NAV + "?lang=" + language.getLanguage(), MyApplicationView.class);
+    UI ui = UI.getCurrent();
+    assertEquals(language.getLanguage(), ui.getLocale().getLanguage());
+
+    String target = AppLogout.loginTarget();
+    assertEquals("/" + AppLoginView.NAV + "?lang=" + language.getLanguage(), target);
+
+    test($(Button.class).id(MainLayout.ID_SIGN_OUT)).click();
+    assertTrue(SubjectStores.subjectStore().currentSubject(AppUser.class).isEmpty());
+
+    navigate(target.substring(1), AppLoginView.class);
+    String page = getCurrentView().getElement().getTextRecursively();
+    assertTrue(page.contains(loginText), page);
   }
 
   private <T extends Component> void signOutAndCheck(AppUser user, Class<T> protectedView,

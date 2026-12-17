@@ -48,7 +48,8 @@ passwords that are the only authentication factor.
 "Sign out" ends the session completely: the session record in the jCustos
 store is marked revoked, the HTTP session is invalidated and the Vaadin
 session closed, so the old session cookie leads back to `/login`. The same
-logout service is registered with jCustos at bootstrap.
+logout service is registered with jCustos at bootstrap. The login opens in
+the language chosen before (`/login?lang=en`).
 
 Session records are stored under a reference to the session
 (`sref-…`, part of a SHA-256), never under the session id itself: that id is
