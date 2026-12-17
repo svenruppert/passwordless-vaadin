@@ -153,12 +153,22 @@ public class AppLoginView
     Credentials credentials = new Credentials(LoginNames.normalize(username()), password());
     boolean ok = authenticationService.checkCredentials(credentials);
     if (ok) {
-      UserDirectoryProvider.directory().findByCredentials(credentials).ifPresent(user -> {
-        SubjectStores.subjectStore().setCurrentSubject(user, AppUser.class);
-        SessionBookkeeping.recordCurrentSession(user);
-      });
+      UserDirectoryProvider.directory().findByCredentials(credentials).ifPresent(user ->
+          SubjectStores.subjectStore().setCurrentSubject(user, AppUser.class));
     }
     return ok;
+  }
+
+  /**
+   * Records the session after the login rotated its id. Recorded inside
+   * {@link #checkCredentials()}, the record carried the id from before the rotation: the
+   * session list showed a dead session as active, and neither sign-out nor an administrator's
+   * revocation reached the live session.
+   */
+  @Override
+  protected void onSessionRotated(String previousSessionId, String currentSessionId) {
+    SubjectStores.subjectStore().currentSubject(AppUser.class)
+        .ifPresent(SessionBookkeeping::recordCurrentSession);
   }
 
   @Override

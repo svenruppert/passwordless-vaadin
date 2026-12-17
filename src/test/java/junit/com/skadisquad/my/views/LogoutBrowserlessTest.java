@@ -18,6 +18,7 @@ package junit.com.skadisquad.my.views;
 import com.skadisquad.my.security.AppLogout;
 import com.skadisquad.my.security.SessionBookkeeping;
 import com.skadisquad.my.security.model.AppUser;
+import com.skadisquad.my.security.model.UserDirectoryProvider;
 import com.skadisquad.my.security.roles.AuthorizationRole;
 import com.skadisquad.my.security.services.SessionStoreProvider;
 import com.skadisquad.my.views.AppLoginView;
@@ -27,9 +28,12 @@ import com.skadisquad.my.views.TeamView;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.textfield.PasswordField;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.VaadinSessionState;
 import com.vaadin.flow.server.WrappedSession;
+import eu.jsentinel.jcustos.authorization.LoginView;
 import eu.jsentinel.jcustos.authorization.api.JCustosServiceResolver;
 import eu.jsentinel.jcustos.authorization.api.SubjectStores;
 import eu.jsentinel.jcustos.logout.LogoutService;
@@ -47,6 +51,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,6 +59,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("Sign out — subject, session record, HTTP and Vaadin session end")
 class LogoutBrowserlessTest extends BrowserlessTest {
 
+  private static final String PASSWORD = "Nordlicht-2027-Basislager";
   private static final AppUser FINN =
       new AppUser(41L, "Finn", EnumSet.of(AuthorizationRole.APPLICANT));
   private static final AppUser TOVE =
@@ -95,6 +101,28 @@ class LogoutBrowserlessTest extends BrowserlessTest {
   @DisplayName("a team member's sign-out ends the sessions, /team goes to /login")
   void teamMemberSignsOut() {
     signOutAndCheck(TOVE, TeamView.class, TeamView.NAV);
+  }
+
+  @Test
+  @DisplayName("a login through /login records the session under its rotated id, sign-out revokes it")
+  void loginRecordsTheRotatedSession() {
+    UserDirectoryProvider.directory().addUser("finn@example.org", PASSWORD, FINN);
+    navigate(AppLoginView.class);
+    test($(TextField.class).id(LoginView.TF_USERNAME_ID)).setValue("finn@example.org");
+    test($(PasswordField.class).id(LoginView.PF_PASSWORD_ID)).setValue(PASSWORD);
+    test($(Button.class).id(LoginView.BTN_LOGIN_ID)).click();
+
+    assertInstanceOf(MyApplicationView.class, getCurrentView());
+    WrappedSession httpSession = VaadinSession.getCurrent().getSession();
+    SessionId sessionId = SessionId.of(httpSession.getId());
+    revokedIds.add(sessionId);
+    assertEquals(SessionStatus.ACTIVE, record(sessionId).status(),
+        "the record carries the id the session has after the login");
+
+    test($(Button.class).id(MainLayout.ID_SIGN_OUT)).click();
+
+    assertEquals(SessionStatus.REVOKED, record(sessionId).status());
+    assertTrue(invalidated(httpSession));
   }
 
   private <T extends Component> void signOutAndCheck(AppUser user, Class<T> protectedView,
