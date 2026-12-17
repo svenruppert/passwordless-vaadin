@@ -21,10 +21,12 @@ import com.skadisquad.my.domain.ApplicationStatus;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
 import com.skadisquad.my.security.roles.AuthorizationRole;
+import com.skadisquad.my.service.ApplicationError;
 import com.skadisquad.my.service.ApplicationService;
 import com.skadisquad.my.views.AppLoginView;
 import com.skadisquad.my.views.MyApplicationView;
 import com.skadisquad.my.views.PublicHomeView;
+import com.svenruppert.functional.result.Result;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
@@ -40,6 +42,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
 
+import static junit.com.skadisquad.my.TestSupport.actingAs;
+import static junit.com.skadisquad.my.TestSupport.callAs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -79,7 +83,7 @@ class MyApplicationViewBrowserlessTest extends BrowserlessTest {
     signIn();
     navigate(MyApplicationView.class);
     assertEquals("My application", findInView(H1.class).single().getText());
-    Application draft = applications.findOwn(FINN.id()).orElseThrow();
+    Application draft = own().getOrThrow();
     assertEquals(ApplicationStatus.DRAFT, draft.status());
     assertEquals("Finn", draft.content().contact().name());
   }
@@ -96,7 +100,7 @@ class MyApplicationViewBrowserlessTest extends BrowserlessTest {
         .filter(f -> "Why this training?".equals(f.getLabel())).findFirst().orElseThrow();
     test(why).setValue("Cold and quiet.");
 
-    Application stored = applications.findOwn(FINN.id()).orElseThrow();
+    Application stored = own().getOrThrow();
     assertEquals("February 2027", stored.content().scope().timeframe());
     assertEquals("Cold and quiet.", stored.content().motivation().why());
   }
@@ -107,38 +111,41 @@ class MyApplicationViewBrowserlessTest extends BrowserlessTest {
     signIn();
     navigate(MyApplicationView.class);
     test(findInView(Button.class).id(MyApplicationView.ID_SUBMIT)).click();
-    assertEquals(ApplicationStatus.DRAFT, applications.findOwn(FINN.id()).orElseThrow().status());
+    assertEquals(ApplicationStatus.DRAFT, own().getOrThrow().status());
   }
 
   @Test
   @DisplayName("a complete form is submitted, becomes read-only and can be withdrawn")
   void submitAndWithdraw() {
-    applications.openOrCreate(FINN.id(), "Finn", "finn@example.org");
-    applications.saveDraft(FINN.id(), ApplicationSamples.complete("Finn", "finn@example.org"))
-        .getOrThrow();
+    actingAs(FINN, () -> {
+      applications.openOrCreate("finn@example.org").getOrThrow();
+      applications.saveDraft(ApplicationSamples.complete("Finn", "finn@example.org")).getOrThrow();
+    });
     signIn();
     navigate(MyApplicationView.class);
 
     test(findInView(Button.class).id(MyApplicationView.ID_SUBMIT)).click();
     assertEquals(ApplicationStatus.SUBMITTED,
-        applications.findOwn(FINN.id()).orElseThrow().status());
+        own().getOrThrow().status());
     assertTrue(findInView(TextArea.class).all().stream().allMatch(TextArea::isReadOnly),
         "after submitting the form is read-only");
     assertTrue(findInView(Button.class).withId(MyApplicationView.ID_SUBMIT).all().isEmpty());
 
     test(findInView(Button.class).id(MyApplicationView.ID_WITHDRAW)).click();
     test(find(ConfirmDialog.class).single()).confirm();
-    assertEquals(ApplicationStatus.DRAFT, applications.findOwn(FINN.id()).orElseThrow().status());
+    assertEquals(ApplicationStatus.DRAFT, own().getOrThrow().status());
     assertFalse(findInView(TextArea.class).all().getFirst().isReadOnly());
   }
 
   @Test
   @DisplayName("the team's decision and note are shown to the applicant")
   void decisionIsShown() {
-    applications.openOrCreate(FINN.id(), "Finn", "finn@example.org");
-    applications.submit(FINN.id(), ApplicationSamples.complete("Finn", "finn@example.org"))
-        .getOrThrow();
-    applications.decide(FINN.id(), ApplicationStatus.ACCEPTED, "See you in March.").getOrThrow();
+    actingAs(FINN, () -> {
+      applications.openOrCreate("finn@example.org").getOrThrow();
+      applications.submit(ApplicationSamples.complete("Finn", "finn@example.org")).getOrThrow();
+    });
+    actingAs(TestSupport.teamMember(90L, "Team"), () -> applications
+        .decide(FINN.id(), ApplicationStatus.ACCEPTED, "See you in March.").getOrThrow());
     signIn();
     navigate(MyApplicationView.class);
 
@@ -156,14 +163,19 @@ class MyApplicationViewBrowserlessTest extends BrowserlessTest {
     UserDirectoryProvider.directory().addUser("finn@example.org", "Nordlicht-2027-Basislager", FINN);
     signIn();
     navigate(MyApplicationView.class);
-    assertTrue(applications.findOwn(FINN.id()).isPresent());
+    assertTrue(own().isSuccess());
 
     test(findInView(Button.class).id(MyApplicationView.ID_DELETE_ACCOUNT)).click();
     test(find(ConfirmDialog.class).single()).confirm();
 
-    assertTrue(applications.findOwn(FINN.id()).isEmpty());
+    assertEquals(ApplicationError.NOT_FOUND, own().fold(a -> null, e -> e));
     assertFalse(UserDirectoryProvider.directory().hasUsername("finn@example.org"));
     assertTrue(UserDirectoryProvider.directory().findById(FINN.id()).isEmpty());
+  }
+
+  /** Finn's application, read as Finn (also after the logout of the account deletion). */
+  private Result<Application, ApplicationError> own() {
+    return callAs(FINN, () -> applications.findOwn());
   }
 
   private static void signIn() {

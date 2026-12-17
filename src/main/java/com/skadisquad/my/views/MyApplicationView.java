@@ -98,7 +98,7 @@ public class MyApplicationView extends Composite<Div>
     AppUser user = currentUser();
     userId = user.id();
     userName = user.name();
-    application = service().openOrCreate(userId, userName, "");
+    application = service().openOrCreate("").getOrThrow();
 
     statusNote.setId(ID_STATUS_NOTE);
     statusNote.addClassName("sq-status-note");
@@ -233,7 +233,7 @@ public class MyApplicationView extends Composite<Div>
 
   private void saveDraft(boolean explicit) {
     Result<Application, ApplicationError> result =
-        service().saveDraft(userId, form.getValue());
+        service().saveDraft(form.getValue());
     result.peek(saved -> {
       application = saved;
       dirty = false;
@@ -245,7 +245,7 @@ public class MyApplicationView extends Composite<Div>
   }
 
   private void submit() {
-    service().submit(userId, form.getValue())
+    service().submit(form.getValue())
         .peek(submitted -> {
           application = submitted;
           dirty = false;
@@ -279,7 +279,7 @@ public class MyApplicationView extends Composite<Div>
   }
 
   void withdraw() {
-    service().withdraw(userId)
+    service().withdraw()
         .peek(withdrawn -> {
           application = withdrawn;
           render();
@@ -303,9 +303,10 @@ public class MyApplicationView extends Composite<Div>
   }
 
   void deleteAccount() {
-    AccountService.standard().deleteAccount(currentUser());
-    ACCOUNT_DELETED_LOGOUT.logout(SubjectId.of(String.valueOf(userId)),
-        LogoutScope.CurrentSession);
+    AccountService.standard().deleteAccount()
+        .peek(removedSessions -> ACCOUNT_DELETED_LOGOUT.logout(
+            SubjectId.of(String.valueOf(userId)), LogoutScope.CurrentSession))
+        .peekFailure(this::showError);
   }
 
   private void showError(ApplicationError error) {
@@ -316,8 +317,10 @@ public class MyApplicationView extends Composite<Div>
       case INCOMPLETE -> tr("myApplication.error.incompleteShort", "Not complete yet.");
       case INVALID_TRANSITION -> tr("myApplication.error.transition",
           "This step is not possible in the current status.");
+      case FORBIDDEN -> tr("myApplication.error.forbidden",
+          "You are not allowed to do this.");
     });
-    service().findOwn(userId).ifPresent(current -> {
+    service().findOwn().peek(current -> {
       application = current;
       form.setValue(current.content());
       render();

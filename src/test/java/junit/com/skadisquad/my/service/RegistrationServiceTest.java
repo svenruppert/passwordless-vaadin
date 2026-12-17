@@ -16,16 +16,12 @@
 
 package junit.com.skadisquad.my.service;
 
-import com.skadisquad.my.domain.Application;
-import com.skadisquad.my.domain.ApplicationStatus;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.Credentials;
 import com.skadisquad.my.security.model.InMemoryUserDirectoryPersistence;
 import com.skadisquad.my.security.model.PersistentUserDirectory;
 import com.skadisquad.my.security.roles.AuthorizationRole;
 import com.skadisquad.my.security.services.PasswordPreflight;
-import com.skadisquad.my.service.ApplicationService;
-import com.skadisquad.my.service.InMemoryApplicationRepository;
 import com.skadisquad.my.service.LoginNames;
 import com.skadisquad.my.service.RegistrationError;
 import com.skadisquad.my.service.RegistrationRateLimiter;
@@ -54,20 +50,18 @@ class RegistrationServiceTest {
   private static final String PASSWORD = "Nordlicht-2027-Basislager";
 
   private PersistentUserDirectory directory;
-  private ApplicationService applications;
   private RegistrationService registration;
 
   @BeforeEach
   void setUp() {
     directory = new PersistentUserDirectory(new InMemoryUserDirectoryPersistence(),
         BouncyCastleHashingServices.modern());
-    applications = new ApplicationService(new InMemoryApplicationRepository(), Clock.systemUTC());
-    registration = new RegistrationService(() -> directory, () -> applications,
+    registration = new RegistrationService(() -> directory,
         RegistrationRateLimiter.withDefaults(), PasswordPreflight::isAcceptable);
   }
 
   @Test
-  @DisplayName("creates an APPLICANT-only account, login by e-mail, and a prefilled draft")
+  @DisplayName("creates an APPLICANT-only account with the lower-cased e-mail as login name")
   void registers() {
     AppUser user = registration.register(
         new RegistrationRequest("  Finn Nordmann ", " Finn@Example.ORG ", PASSWORD, PASSWORD, true),
@@ -78,11 +72,6 @@ class RegistrationServiceTest {
     assertTrue(directory.hasUsername("finn@example.org"), "login name is the lower-cased e-mail");
     assertTrue(directory.findByCredentials(
         new Credentials(LoginNames.normalize("FINN@example.org"), PASSWORD)).isPresent());
-
-    Application draft = applications.findOwn(user.id()).orElseThrow();
-    assertEquals(ApplicationStatus.DRAFT, draft.status());
-    assertEquals("Finn Nordmann", draft.content().contact().name());
-    assertEquals("finn@example.org", draft.content().contact().email());
   }
 
   @Test
@@ -130,7 +119,7 @@ class RegistrationServiceTest {
       @Override public Clock withZone(java.time.ZoneId zone) { return this; }
       @Override public Instant instant() { return now.get(); }
     };
-    RegistrationService limited = new RegistrationService(() -> directory, () -> applications,
+    RegistrationService limited = new RegistrationService(() -> directory,
         new RegistrationRateLimiter(2, Duration.ofHours(1), clock), PasswordPreflight::isAcceptable);
 
     assertTrue(limited.register(request("a@example.org"), "10.0.0.1").isSuccess());

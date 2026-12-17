@@ -16,6 +16,7 @@
 
 package junit.com.skadisquad.my.views;
 
+import com.skadisquad.my.domain.Application;
 import com.skadisquad.my.domain.ApplicationStatus;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
@@ -68,7 +69,11 @@ class RegisterViewBrowserlessTest extends BrowserlessTest {
     AppUser user = SubjectStores.subjectStore().currentSubject(AppUser.class).orElseThrow();
     assertEquals(EnumSet.of(AuthorizationRole.APPLICANT), user.roles());
     assertTrue(UserDirectoryProvider.directory().hasUsername("finn@example.org"));
-    assertEquals(ApplicationStatus.DRAFT, applications.findOwn(user.id()).orElseThrow().status());
+    Application draft = applications.findOwn().getOrThrow();
+    assertEquals(ApplicationStatus.DRAFT, draft.status());
+    assertEquals(user.id(), draft.ownerId());
+    assertEquals("Finn Nordmann", draft.content().contact().name());
+    assertEquals("finn@example.org", draft.content().contact().email());
   }
 
   @Test

@@ -33,7 +33,8 @@ public final class ApplicationServiceProvider {
 
   private static final class Holder {
     static final ApplicationService INSTANCE = new ApplicationService(
-        new EclipseStoreApplicationRepository(), Clock.systemUTC());
+        new EclipseStoreApplicationRepository(), Clock.systemUTC(),
+        AccessGuard.signedInSubject());
   }
 
   public static ApplicationService service() {

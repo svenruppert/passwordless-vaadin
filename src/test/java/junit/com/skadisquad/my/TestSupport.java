@@ -23,17 +23,21 @@ import com.skadisquad.my.security.model.InMemoryUserDirectoryPersistence;
 import com.skadisquad.my.security.model.PersistentUserDirectory;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
 import com.skadisquad.my.security.roles.AuthorizationRole;
+import com.skadisquad.my.service.AccessGuard;
 import com.skadisquad.my.service.ApplicationService;
 import com.skadisquad.my.service.ApplicationServiceProvider;
 import com.skadisquad.my.service.InMemoryApplicationRepository;
 import com.skadisquad.my.service.RegistrationRateLimiter;
 import com.skadisquad.my.service.RegistrationService;
 import com.skadisquad.my.security.services.PasswordPreflight;
+import eu.jsentinel.jcustos.authorization.api.SubjectStores;
 import eu.jsentinel.jcustos.credential.password.bouncycastle.BouncyCastleHashingServices;
 
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.util.EnumSet;
+import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -53,7 +57,55 @@ public final class TestSupport {
     java.util.Locale.setDefault(java.util.Locale.ENGLISH);
   }
 
+  /**
+   * Subject a test acts as while it seeds data through the guarded
+   * services; per thread because the tests run in parallel.
+   */
+  private static final ThreadLocal<AppUser> ACTING_AS = new ThreadLocal<>();
+
   private TestSupport() {
+  }
+
+  /**
+   * The guard the test services use: the subject set with {@link #actingAs}
+   * if any, otherwise jCustos' subject of the current Vaadin session.
+   */
+  public static AccessGuard testGuard() {
+    return new AccessGuard(() -> Optional.ofNullable(ACTING_AS.get())
+        .or(() -> SubjectStores.subjectStore().currentSubject(AppUser.class)));
+  }
+
+  /** Runs the action with {@code user} as the signed-in subject of the services. */
+  public static void actingAs(AppUser user, Runnable action) {
+    callAs(user, () -> {
+      action.run();
+      return null;
+    });
+  }
+
+  /** Like {@link #actingAs}, returning the action's result. */
+  public static <T> T callAs(AppUser user, Supplier<T> action) {
+    AppUser previous = ACTING_AS.get();
+    ACTING_AS.set(user);
+    try {
+      return action.get();
+    } finally {
+      if (previous == null) {
+        ACTING_AS.remove();
+      } else {
+        ACTING_AS.set(previous);
+      }
+    }
+  }
+
+  /** An applicant account (role APPLICANT only). */
+  public static AppUser applicant(long id, String name) {
+    return new AppUser(id, name, EnumSet.of(AuthorizationRole.APPLICANT));
+  }
+
+  /** A team account (role TEAM only). */
+  public static AppUser teamMember(long id, String name) {
+    return new AppUser(id, name, EnumSet.of(AuthorizationRole.TEAM));
   }
 
   /**
@@ -102,11 +154,10 @@ public final class TestSupport {
    */
   public static ApplicationService freshApplications() {
     ApplicationService service =
-        new ApplicationService(new InMemoryApplicationRepository(), Clock.systemUTC());
+        new ApplicationService(new InMemoryApplicationRepository(), Clock.systemUTC(), testGuard());
     ApplicationServiceProvider.set(service);
     RegistrationService.setShared(new RegistrationService(
         UserDirectoryProvider::directory,
-        ApplicationServiceProvider::service,
         RegistrationRateLimiter.withDefaults(),
         PasswordPreflight::isAcceptable));
     return service;

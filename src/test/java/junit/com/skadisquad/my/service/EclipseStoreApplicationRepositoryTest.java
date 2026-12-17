@@ -26,6 +26,7 @@ import com.skadisquad.my.security.storage.AppDataRoot;
 import com.skadisquad.my.service.ApplicationService;
 import com.skadisquad.my.service.EclipseStoreApplicationRepository;
 import junit.com.skadisquad.my.ApplicationSamples;
+import junit.com.skadisquad.my.TestSupport;
 import org.eclipse.store.storage.embedded.types.EmbeddedStorage;
 import org.eclipse.store.storage.embedded.types.EmbeddedStorageManager;
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +39,8 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static junit.com.skadisquad.my.TestSupport.actingAs;
+import static junit.com.skadisquad.my.TestSupport.applicant;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,22 +58,30 @@ class EclipseStoreApplicationRepositoryTest {
   void draftsAndSubmissionsSurviveRestart(@TempDir Path dir) {
     withStore(dir, manager -> {
       ApplicationService service = service(manager);
-      service.openOrCreate(1L, "Draft", "draft@example.org");
-      service.saveDraft(1L, ApplicationSamples.completeWithHealthData("Draft", "draft@example.org"))
-          .getOrThrow();
-      service.openOrCreate(2L, "Sent", "sent@example.org");
-      service.submit(2L, ApplicationSamples.complete("Sent", "sent@example.org")).getOrThrow();
+      actingAs(applicant(1L, "Draft"), () -> {
+        service.openOrCreate("draft@example.org").getOrThrow();
+        service.saveDraft(ApplicationSamples.completeWithHealthData("Draft", "draft@example.org"))
+            .getOrThrow();
+      });
+      actingAs(applicant(2L, "Sent"), () -> {
+        service.openOrCreate("sent@example.org").getOrThrow();
+        service.submit(ApplicationSamples.complete("Sent", "sent@example.org")).getOrThrow();
+      });
     });
 
     withStore(dir, manager -> {
       ApplicationService service = service(manager);
-      Application draft = service.findOwn(1L).orElseThrow();
-      assertEquals(ApplicationStatus.DRAFT, draft.status());
-      assertEquals(ApplicationSamples.completeWithHealthData("Draft", "draft@example.org"),
-          draft.content());
-      Application sent = service.findOwn(2L).orElseThrow();
-      assertEquals(ApplicationStatus.SUBMITTED, sent.status());
-      assertEquals("Sent", sent.content().contact().name());
+      actingAs(applicant(1L, "Draft"), () -> {
+        Application draft = service.findOwn().getOrThrow();
+        assertEquals(ApplicationStatus.DRAFT, draft.status());
+        assertEquals(ApplicationSamples.completeWithHealthData("Draft", "draft@example.org"),
+            draft.content());
+      });
+      actingAs(applicant(2L, "Sent"), () -> {
+        Application sent = service.findOwn().getOrThrow();
+        assertEquals(ApplicationStatus.SUBMITTED, sent.status());
+        assertEquals("Sent", sent.content().contact().name());
+      });
     });
   }
 
@@ -79,14 +90,16 @@ class EclipseStoreApplicationRepositoryTest {
   void deletionSurvivesRestart(@TempDir Path dir) {
     withStore(dir, manager -> {
       ApplicationService service = service(manager);
-      service.openOrCreate(1L, "Gone", "gone@example.org");
-      service.openOrCreate(2L, "Stays", "stays@example.org");
-      assertTrue(service.deleteOwn(1L));
+      actingAs(applicant(2L, "Stays"), () -> service.openOrCreate("stays@example.org").getOrThrow());
+      actingAs(applicant(1L, "Gone"), () -> {
+        service.openOrCreate("gone@example.org").getOrThrow();
+        assertTrue(service.deleteOwn().getOrThrow());
+      });
     });
     withStore(dir, manager -> {
       ApplicationService service = service(manager);
-      assertTrue(service.findOwn(1L).isEmpty());
-      assertTrue(service.findOwn(2L).isPresent());
+      actingAs(applicant(1L, "Gone"), () -> assertTrue(service.findOwn().isFailure()));
+      actingAs(applicant(2L, "Stays"), () -> assertTrue(service.findOwn().isSuccess()));
     });
   }
 
@@ -97,13 +110,13 @@ class EclipseStoreApplicationRepositoryTest {
     withStore(dir, manager -> {
       new EclipseStoreUserDirectoryPersistence(manager)
           .save(Map.of("finn@example.org", new StoredUser(finn, "$hash")));
-      service(manager).openOrCreate(1L, "Finn", "finn@example.org");
+      actingAs(finn, () -> service(manager).openOrCreate("finn@example.org").getOrThrow());
     });
     withStore(dir, manager -> {
       assertInstanceOf(AppDataRoot.class, manager.root());
       assertEquals(finn,
           new EclipseStoreUserDirectoryPersistence(manager).load().get("finn@example.org").user());
-      assertTrue(service(manager).findOwn(1L).isPresent());
+      actingAs(finn, () -> assertTrue(service(manager).findOwn().isSuccess()));
     });
   }
 
@@ -121,18 +134,19 @@ class EclipseStoreApplicationRepositoryTest {
     withStore(dir, manager -> {
       assertEquals(admin,
           new EclipseStoreUserDirectoryPersistence(manager).load().get("admin").user());
-      service(manager).openOrCreate(2L, "Finn", "finn@example.org");
+      actingAs(applicant(2L, "Finn"),
+          () -> service(manager).openOrCreate("finn@example.org").getOrThrow());
     });
     withStore(dir, manager -> {
       assertInstanceOf(AppDataRoot.class, manager.root());
       assertEquals(1, new EclipseStoreUserDirectoryPersistence(manager).load().size());
-      assertTrue(service(manager).findOwn(2L).isPresent());
+      actingAs(applicant(2L, "Finn"), () -> assertTrue(service(manager).findOwn().isSuccess()));
     });
   }
 
   private static ApplicationService service(EmbeddedStorageManager manager) {
     return new ApplicationService(new EclipseStoreApplicationRepository(manager),
-        Clock.systemUTC());
+        Clock.systemUTC(), TestSupport.testGuard());
   }
 
   private static void withStore(Path dir, Consumer<EmbeddedStorageManager> work) {

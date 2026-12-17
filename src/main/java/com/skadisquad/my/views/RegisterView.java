@@ -21,6 +21,8 @@ import com.skadisquad.my.security.SessionBookkeeping;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.service.RegistrationError;
 import com.skadisquad.my.service.RegistrationRequest;
+import com.skadisquad.my.service.ApplicationServiceProvider;
+import com.skadisquad.my.service.LoginNames;
 import com.skadisquad.my.service.RegistrationService;
 import com.skadisquad.my.views.ui.AuthShell;
 import com.skadisquad.my.views.ui.LocaleSwitcher;
@@ -173,6 +175,9 @@ public class RegisterView extends Composite<Div>
     SubjectStores.subjectStore().setCurrentSubject(user, AppUser.class);
     LoginSessionRotation.afterLogin();
     SessionBookkeeping.recordCurrentSession(user);
+    // Now signed in as the new applicant: the draft starts with name and e-mail address.
+    ApplicationServiceProvider.service()
+        .openOrCreate(LoginNames.normalize(email.getValue().strip()));
     Notification note = Notification.show(tr(K_WELCOME, "Welcome, {0}.", user.name()),
         3000, Notification.Position.BOTTOM_CENTER);
     note.addThemeVariants(NotificationVariant.LUMO_SUCCESS);

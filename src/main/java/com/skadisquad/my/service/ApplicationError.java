@@ -25,5 +25,7 @@ public enum ApplicationError {
   /** Required answers or the consent are missing. */
   INCOMPLETE,
   /** The status does not allow this step. */
-  INVALID_TRANSITION
+  INVALID_TRANSITION,
+  /** The signed-in subject may not perform this operation. */
+  FORBIDDEN
 }

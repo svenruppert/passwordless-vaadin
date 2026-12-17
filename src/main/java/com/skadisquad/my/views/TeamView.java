@@ -133,7 +133,7 @@ public class TeamView extends Composite<Div>
   }
 
   private void refresh() {
-    List<Application> applications = service().forTeam(filter);
+    List<Application> applications = service().forTeam(filter).fold(list -> list, error -> List.of());
     grid.setItems(applications);
     grid.setVisible(!applications.isEmpty());
     emptyHint.setText(tr("team.empty", "No applications in this view yet."));

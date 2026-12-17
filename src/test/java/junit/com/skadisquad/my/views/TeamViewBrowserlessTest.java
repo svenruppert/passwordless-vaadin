@@ -39,6 +39,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
 
+import static junit.com.skadisquad.my.TestSupport.actingAs;
+import static junit.com.skadisquad.my.TestSupport.applicant;
+import static junit.com.skadisquad.my.TestSupport.teamMember;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,7 +74,8 @@ class TeamViewBrowserlessTest extends BrowserlessTest {
   @Test
   @DisplayName("the list shows submitted applications only, never drafts")
   void listShowsNoDrafts() {
-    applications.openOrCreate(1L, "Draft Person", "draft@example.org");
+    actingAs(applicant(1L, "Draft Person"),
+        () -> applications.openOrCreate("draft@example.org").getOrThrow());
     submit(2L, "Sent Person");
     signInTeam();
 
@@ -88,7 +92,7 @@ class TeamViewBrowserlessTest extends BrowserlessTest {
   void filter() {
     submit(2L, "Sent Person");
     submit(3L, "Reviewed Person");
-    applications.startReview(3L).getOrThrow();
+    actingAs(teamMember(33L, "Team"), () -> applications.startReview(3L).getOrThrow());
     signInTeam();
     navigate(TeamView.class);
 
@@ -102,9 +106,11 @@ class TeamViewBrowserlessTest extends BrowserlessTest {
   @Test
   @DisplayName("the detail dialog shows health data and sets review and decision with note")
   void reviewAndDecide() {
-    applications.openOrCreate(2L, "Sent Person", "sent@example.org");
-    applications.submit(2L, ApplicationSamples.completeWithHealthData("Sent Person",
-        "sent@example.org")).getOrThrow();
+    actingAs(applicant(2L, "Sent Person"), () -> {
+      applications.openOrCreate("sent@example.org").getOrThrow();
+      applications.submit(ApplicationSamples.completeWithHealthData("Sent Person",
+          "sent@example.org")).getOrThrow();
+    });
     signInTeam();
     navigate(TeamView.class);
     assertEquals("Information given", test(grid()).getCellText(0, 4));
@@ -115,14 +121,14 @@ class TeamViewBrowserlessTest extends BrowserlessTest {
     assertTrue(text.contains("hazelnuts"), "health data is visible to the team");
 
     test(find(Button.class, dialog).id(TeamView.ID_REVIEW)).click();
-    assertEquals(ApplicationStatus.IN_REVIEW, applications.findOwn(2L).orElseThrow().status());
+    assertEquals(ApplicationStatus.IN_REVIEW, applications.findForTeam(2L).getOrThrow().status());
 
     test(grid()).clickRow(0);
     Dialog second = find(Dialog.class).single();
     test(find(TextArea.class, second).id(TeamView.ID_NOTE)).setValue("Welcome aboard!");
     test(find(Button.class, second).id(TeamView.ID_ACCEPT)).click();
 
-    Application decided = applications.findOwn(2L).orElseThrow();
+    Application decided = applications.findForTeam(2L).getOrThrow();
     assertEquals(ApplicationStatus.ACCEPTED, decided.status());
     assertEquals("Welcome aboard!", decided.decisionNote());
   }
@@ -134,8 +140,10 @@ class TeamViewBrowserlessTest extends BrowserlessTest {
 
   private void submit(long owner, String name) {
     String email = "p" + owner + "@example.org";
-    applications.openOrCreate(owner, name, email);
-    applications.submit(owner, ApplicationSamples.complete(name, email)).getOrThrow();
+    actingAs(applicant(owner, name), () -> {
+      applications.openOrCreate(email).getOrThrow();
+      applications.submit(ApplicationSamples.complete(name, email)).getOrThrow();
+    });
   }
 
   private static void signInTeam() {

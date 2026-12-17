@@ -45,21 +45,18 @@ public final class RegistrationService implements HasLogger {
   private static volatile RegistrationService shared;
 
   private final Supplier<UserDirectory> directory;
-  private final Supplier<ApplicationService> applications;
   private final RegistrationRateLimiter rateLimiter;
   private final Predicate<String> passwordAcceptable;
 
   public RegistrationService(Supplier<UserDirectory> directory,
-                             Supplier<ApplicationService> applications,
                              RegistrationRateLimiter rateLimiter,
                              Predicate<String> passwordAcceptable) {
     this.directory = Objects.requireNonNull(directory, "directory");
-    this.applications = Objects.requireNonNull(applications, "applications");
     this.rateLimiter = Objects.requireNonNull(rateLimiter, "rateLimiter");
     this.passwordAcceptable = Objects.requireNonNull(passwordAcceptable, "passwordAcceptable");
   }
 
-  /** The instance the views use: providers for directory and applications, HIBP preflight. */
+  /** The instance the views use: the directory provider and the HIBP preflight. */
   public static RegistrationService shared() {
     RegistrationService local = shared;
     if (local != null) {
@@ -68,7 +65,6 @@ public final class RegistrationService implements HasLogger {
     synchronized (RegistrationService.class) {
       if (shared == null) {
         shared = new RegistrationService(UserDirectoryProvider::directory,
-            ApplicationServiceProvider::service,
             RegistrationRateLimiter.withDefaults(),
             PasswordPreflight::isAcceptable);
       }
@@ -81,7 +77,11 @@ public final class RegistrationService implements HasLogger {
     shared = Objects.requireNonNull(replacement, "replacement");
   }
 
-  /** Validates the request, creates the account and the draft application. */
+  /**
+   * Validates the request and creates the applicant account. The draft
+   * application follows once the new account is signed in (see
+   * {@link ApplicationService#openOrCreate(String)}).
+   */
   public Result<AppUser, RegistrationError> register(RegistrationRequest request,
                                                      String clientAddress) {
     Objects.requireNonNull(request, "request");
@@ -123,7 +123,6 @@ public final class RegistrationService implements HasLogger {
     long id = users.all().mapToLong(AppUser::id).max().orElse(0L) + 1L;
     AppUser user = new AppUser(id, name, EnumSet.of(AuthorizationRole.APPLICANT));
     users.addUser(email, password, user);
-    applications.get().openOrCreate(id, name, email);
     logger().info("Registered applicant account {}", id);
     return Result.success(user);
   }
