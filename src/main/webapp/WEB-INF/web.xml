@@ -20,6 +20,15 @@
             <param-name>i18n.provider</param-name>
             <param-value>com.skadisquad.my.i18n.AppI18NProvider</param-value>
         </init-param>
+        <!--
+            Vaadin's strict, nonce-based Content Security Policy in report-only
+            mode: the browser reports and the server logs what a strict policy
+            would block. Overridable with -Dvaadin.contentSecurityPolicy=strict|off.
+        -->
+        <init-param>
+            <param-name>contentSecurityPolicy</param-name>
+            <param-value>warn</param-value>
+        </init-param>
     </servlet>
     <servlet-mapping>
         <servlet-name>Vaadin Servlet</servlet-name>

@@ -51,17 +51,26 @@ import org.eclipse.jetty.util.resource.ResourceFactory;
  *       HTTPS)</td></tr>
  *   <tr><td>{@code app.storage.dir}</td><td>{@code APP_STORAGE_DIR}</td><td>{@code ./data}</td>
  *       <td>data directory (see {@code AppStoragePaths})</td></tr>
+ *   <tr><td>{@code vaadin.contentSecurityPolicy}</td><td>{@code APP_CONTENT_SECURITY_POLICY}</td>
+ *       <td>{@code warn}</td>
+ *       <td>Vaadin's strict, nonce-based CSP: {@code warn} sends it report-only and logs
+ *       violating calls, {@code strict} enforces it, {@code off} sends none</td></tr>
+ *   <tr><td>{@code app.trial.banner}</td><td>{@code APP_TRIAL_BANNER}</td><td>{@code true}</td>
+ *       <td>show the trial-operation notice (see {@code TrialBanner})</td></tr>
  * </table>
  *
  * <p>The Vaadin servlet is the app's own {@link AppServlet} with the same
  * init parameters {@code WEB-INF/web.xml} gives it in WAR mode (production
- * mode, custom {@code I18NProvider}). Routes are found by Jetty's annotation
+ * mode, custom {@code I18NProvider}, CSP mode). Routes are found by Jetty's annotation
  * scan of the jar.
  */
 public final class Application implements HasLogger {
 
   public static final String DEFAULT_HOST = "127.0.0.1";
   public static final int DEFAULT_PORT = 8080;
+  /** Report-only until the app has been checked under the enforced policy. */
+  public static final String DEFAULT_CONTENT_SECURITY_POLICY = "warn";
+  static final String CSP_INIT_PARAMETER = "contentSecurityPolicy";
 
   private Application() {
   }
@@ -120,6 +129,9 @@ public final class Application implements HasLogger {
       holder.setAsyncSupported(true);
       holder.setInitParameter("productionMode", "true");
       holder.setInitParameter("i18n.provider", AppI18NProvider.class.getName());
+      // Vaadin itself lets -Dvaadin.contentSecurityPolicy override this init parameter.
+      holder.setInitParameter(CSP_INIT_PARAMETER, resolve("vaadin." + CSP_INIT_PARAMETER,
+          "APP_CONTENT_SECURITY_POLICY", DEFAULT_CONTENT_SECURITY_POLICY));
       webapp.addServlet(holder, "/*");
 
       server.setHandler(webapp);

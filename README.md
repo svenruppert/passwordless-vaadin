@@ -90,10 +90,10 @@ The frontend build needs Node.js 26; if an older version is installed,
 Vaadin downloads Node.js 26 into `~/.vaadin`. On slim Linux images the
 Node.js 26 binaries also need the `libatomic1` package.
 
-To check the app against a strict Content Security Policy without enforcing
-it, start it with `-Dvaadin.contentSecurityPolicy=warn`: Vaadin then sends a
-`Content-Security-Policy-Report-Only` header and logs every server-side call
-that would break under the strict policy.
+The app runs with Vaadin's strict Content Security Policy in `warn` mode by
+default (fat jar and WAR): Vaadin sends a `Content-Security-Policy-Report-Only`
+header and logs every server-side call that would break under the strict
+policy. `-Dvaadin.contentSecurityPolicy=strict` enforces it, `off` sends none.
 
 ## Running the fat jar
 
@@ -112,6 +112,7 @@ variable:
 | `app.storage.dir` | `APP_STORAGE_DIR` | `./data` | data directory |
 | `app.default.locale` | `APP_DEFAULT_LOCALE` | `de` | default UI language (`de` or `en`) |
 | `app.hibp.enabled` | – | `true` | Have-I-Been-Pwned check at registration |
+| `vaadin.contentSecurityPolicy` | `APP_CONTENT_SECURITY_POLICY` | `warn` | CSP mode: `warn` (report-only), `strict` (enforced), `off` |
 | `app.trial.banner` | `APP_TRIAL_BANNER` | `true` | trial-operation notice on start page, registration and applicant area |
 
 Example behind a TLS-terminating reverse proxy on the same host:
