@@ -114,7 +114,7 @@ class LogoutBrowserlessTest extends BrowserlessTest {
 
     assertInstanceOf(MyApplicationView.class, getCurrentView());
     WrappedSession httpSession = VaadinSession.getCurrent().getSession();
-    SessionId sessionId = SessionId.of(httpSession.getId());
+    SessionId sessionId = SessionBookkeeping.keyOf(httpSession.getId());
     revokedIds.add(sessionId);
     assertEquals(SessionStatus.ACTIVE, record(sessionId).status(),
         "the record carries the id the session has after the login");
@@ -132,7 +132,7 @@ class LogoutBrowserlessTest extends BrowserlessTest {
     navigate(route, protectedView);
     VaadinSession vaadin = VaadinSession.getCurrent();
     WrappedSession httpSession = vaadin.getSession();
-    SessionId sessionId = SessionId.of(httpSession.getId());
+    SessionId sessionId = SessionBookkeeping.keyOf(httpSession.getId());
     revokedIds.add(sessionId);
     assertEquals(SessionStatus.ACTIVE, record(sessionId).status());
 

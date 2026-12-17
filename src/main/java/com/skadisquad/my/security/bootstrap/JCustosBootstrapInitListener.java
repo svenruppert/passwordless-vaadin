@@ -18,6 +18,7 @@ package com.skadisquad.my.security.bootstrap;
 
 import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.security.AppLogout;
+import com.skadisquad.my.security.SessionBookkeeping;
 import com.skadisquad.my.views.SetupView;
 import eu.jsentinel.jcustos.authentication.AuthenticationService;
 import eu.jsentinel.jcustos.authorization.api.AuthorizationService;
@@ -108,5 +109,6 @@ public class JCustosBootstrapInitListener
             .logout(AppLogout.service())
     ).install();
     logger().info("jCustos runtime initialised:\n{}", runtime.log());
+    SessionBookkeeping.removeRawSessionIdRecords();
   }
 }

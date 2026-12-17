@@ -21,6 +21,7 @@ import com.skadisquad.my.security.services.SessionStoreProvider;
 import com.skadisquad.my.views.ui.EmptyState;
 import com.skadisquad.my.views.ui.FilterBar;
 import com.skadisquad.my.views.ui.PageHeader;
+import eu.jsentinel.jcustos.audit.SessionRef;
 import eu.jsentinel.jcustos.authorization.annotations.RequiresPermission;
 import eu.jsentinel.jcustos.session.SessionRecord;
 import eu.jsentinel.jcustos.session.SessionStatus;
@@ -151,7 +152,8 @@ public class SessionsView extends Composite<VerticalLayout>
     // to the font size of the cell, so header, body and footer can end up
     // with different widths for the same column.
     grid.setColumnReorderingAllowed(true);
-    grid.addColumn(s -> s.sessionId().value())
+    // the reference, never a raw session id: that is the session cookie (JS-SEC-117)
+    grid.addColumn(SessionsView::sessionRef)
         .setHeader(tr(K_COL_SID, "Session id")).setAutoWidth(true).setFlexGrow(0)
         .setResizable(true);
     grid.addColumn(s -> s.subjectId().value())
@@ -179,6 +181,11 @@ public class SessionsView extends Composite<VerticalLayout>
     refresh();
   }
 
+  /** The non-secret reference of a record's session; idempotent for records keyed by it. */
+  static String sessionRef(SessionRecord record) {
+    return SessionRef.of(record.sessionId().value());
+  }
+
   private void refresh() {
     String sidNeedle = textValue(sessionIdFilter);
     String subNeedle = textValue(subjectFilter);
@@ -191,7 +198,7 @@ public class SessionsView extends Composite<VerticalLayout>
         .stream()
         .sorted(Comparator.comparing(SessionRecord::createdAt).reversed())
         .filter(s -> sidNeedle.isEmpty()
-            || s.sessionId().value().toLowerCase().contains(sidNeedle))
+            || sessionRef(s).toLowerCase().contains(sidNeedle))
         .filter(s -> subNeedle.isEmpty()
             || s.subjectId().value().toLowerCase().contains(subNeedle))
         .filter(s -> tenNeedle.isEmpty()

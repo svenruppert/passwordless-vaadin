@@ -50,6 +50,11 @@ store is marked revoked, the HTTP session is invalidated and the Vaadin
 session closed, so the old session cookie leads back to `/login`. The same
 logout service is registered with jCustos at bootstrap.
 
+Session records are stored under a reference to the session
+(`sref-…`, part of a SHA-256), never under the session id itself: that id is
+the session cookie. Records an earlier version stored under raw session ids
+are removed at start.
+
 All Argon2id pipelines (login, registration, setup, "create user") share one
 limiter: at most three password derivations of about 80 MiB run at a time,
 a further one waits up to 250 ms and is then refused. That fits a 512 MiB

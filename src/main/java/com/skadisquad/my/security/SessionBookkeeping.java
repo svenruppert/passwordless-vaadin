@@ -19,6 +19,7 @@ package com.skadisquad.my.security;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.services.SessionStoreProvider;
 import com.svenruppert.dependencies.core.logger.HasLogger;
+import eu.jsentinel.jcustos.audit.SessionRef;
 import eu.jsentinel.jcustos.authorization.api.tenant.TenantId;
 import eu.jsentinel.jcustos.logout.SubjectId;
 import eu.jsentinel.jcustos.session.JCustosVersion;
@@ -36,6 +37,11 @@ import java.time.Instant;
  * Records the current HTTP session of a freshly signed-in subject in the
  * jCustos {@code SessionStore}, so it shows up in the sessions view and can
  * be revoked (and removed when the account is deleted).
+ *
+ * <p>The record is keyed by the session's reference ({@link SessionRef#of(String)}), never by
+ * the HTTP session id: that id is the session cookie, a credential that neither the store on
+ * disk nor the sessions view should hold (JS-SEC-117, CWE-522). jCustos finds the live session
+ * by its reference when a record is revoked.
  */
 public final class SessionBookkeeping {
 
@@ -55,7 +61,7 @@ public final class SessionBookkeeping {
       }
       Instant now = Instant.now(Clock.systemUTC());
       SessionStoreProvider.sessionStore().save(new SessionRecord(
-          SessionId.of(sessionId),
+          keyOf(sessionId),
           SubjectId.of(user.id().toString()),
           TenantId.DEFAULT,
           now, now,
@@ -63,7 +69,43 @@ public final class SessionBookkeeping {
           SessionStatus.ACTIVE));
     } catch (RuntimeException failure) {
       // session bookkeeping must not block login
-      HasLogger.staticLogger().debug("Session bookkeeping skipped: {}", failure.toString());
+      // the class only: a store message can name the key it was asked for (JS-SEC-117)
+      HasLogger.staticLogger().debug("Session bookkeeping skipped: {}",
+          failure.getClass().getName());
+    }
+  }
+
+  /** The store key of an HTTP session: its non-secret reference. */
+  public static SessionId keyOf(String httpSessionId) {
+    return SessionId.of(SessionRef.of(httpSessionId));
+  }
+
+  /**
+   * Removes records that earlier versions stored under the raw HTTP session id (JS-SEC-117).
+   * They name sessions of an earlier run - the container keeps sessions in memory, so none of
+   * them is alive after a restart - and they hold session cookies. Called once at start; a
+   * store failure is logged and does not stop the start.
+   *
+   * @return the number of records removed
+   */
+  public static int removeRawSessionIdRecords() {
+    try {
+      SessionStore store = SessionStoreProvider.sessionStore();
+      int removed = 0;
+      for (SessionRecord stored : store.findAll()) {
+        if (!SessionRef.isReference(stored.sessionId().value()) && store.delete(stored.sessionId())) {
+          removed++;
+        }
+      }
+      if (removed > 0) {
+        HasLogger.staticLogger().info(
+            "Removed {} session record(s) stored under a raw session id (JS-SEC-117)", removed);
+      }
+      return removed;
+    } catch (RuntimeException failure) {
+      HasLogger.staticLogger().warn("Session records under raw session ids not removed: {}",
+          failure.getClass().getName());
+      return 0;
     }
   }
 
@@ -84,7 +126,7 @@ public final class SessionBookkeeping {
         return false;
       }
       SessionStore store = SessionStoreProvider.sessionStore();
-      return store.findById(SessionId.of(sessionId))
+      return store.findById(keyOf(sessionId))
           .map(open -> {
             store.save(open.withStatus(SessionStatus.REVOKED)
                 .withLastActivityAt(Instant.now(Clock.systemUTC())));

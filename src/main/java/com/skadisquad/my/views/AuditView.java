@@ -30,6 +30,7 @@ import eu.jsentinel.jcustos.audit.RoleAssigned;
 import eu.jsentinel.jcustos.audit.RoleRevoked;
 import eu.jsentinel.jcustos.audit.SessionCreated;
 import eu.jsentinel.jcustos.audit.SessionInvalidated;
+import eu.jsentinel.jcustos.audit.SessionRef;
 import eu.jsentinel.jcustos.audit.UserCreated;
 import eu.jsentinel.jcustos.audit.UserDeleted;
 import eu.jsentinel.jcustos.authorization.annotations.RequiresPermission;
@@ -240,8 +241,9 @@ public class AuditView extends Composite<VerticalLayout>
       case LoginFailed e -> "client=" + nullToDash(e.clientAddress())
           + " reason=" + nullToDash(e.reason());
       case LogoutPerformed e -> "scope=" + e.scope().name();
-      case SessionCreated e -> "session=" + nullToDash(e.sessionId());
-      case SessionInvalidated e -> "session=" + nullToDash(e.sessionId())
+      // a reference, never a session id: the producers reduce, this guards (JS-SEC-117)
+      case SessionCreated e -> "session=" + nullToDash(SessionRef.ofNullable(e.sessionId()));
+      case SessionInvalidated e -> "session=" + nullToDash(SessionRef.ofNullable(e.sessionId()))
           + " reason=" + e.reason();
       case RoleAssigned e -> "role=" + e.role();
       case RoleRevoked e -> "role=" + e.role();
