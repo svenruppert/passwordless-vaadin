@@ -43,6 +43,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static junit.com.skadisquad.my.CodePointPasswords.EIGHT_EMOJI;
+import static junit.com.skadisquad.my.CodePointPasswords.FIFTEEN_MIXED;
+import static junit.com.skadisquad.my.CodePointPasswords.FOURTEEN_MIXED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -138,6 +141,21 @@ class RegistrationServiceTest {
         new RegistrationRequest("A", "a@example.org", "Nordlicht-2027", "Nordlicht-2027", true),
         null)), "14 characters are one too few (NIST SP 800-63B-4: at least 15)");
     assertEquals(0, directory.all().count());
+  }
+
+  @Test
+  @DisplayName("the minimum counts code points: 8 emoji and a 14-code-point mix are too short")
+  void minimumCountsCodePoints() {
+    for (String tooShort : List.of(EIGHT_EMOJI, FOURTEEN_MIXED)) {
+      assertEquals(RegistrationError.PASSWORD_TOO_SHORT, error(registration.register(
+          new RegistrationRequest("A", "a@example.org", tooShort, tooShort, true), null)),
+          tooShort.length() + " UTF-16 units");
+    }
+    assertEquals(0, directory.all().count());
+    registration.register(new RegistrationRequest("A", "a@example.org", FIFTEEN_MIXED,
+        FIFTEEN_MIXED, true), null).getOrThrow();
+    assertTrue(directory.findByCredentials(new Credentials("a@example.org", FIFTEEN_MIXED))
+        .isPresent(), "exactly 15 code points are enough");
   }
 
   @Test

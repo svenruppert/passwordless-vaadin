@@ -17,6 +17,7 @@
 package com.skadisquad.my.service;
 
 import com.skadisquad.my.domain.Contact;
+import com.skadisquad.my.security.PasswordLength;
 import com.skadisquad.my.security.bootstrap.BootstrapWiring;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectory;
@@ -97,7 +98,7 @@ public final class RegistrationService implements HasLogger {
     if (!Contact.isPlausibleEmail(email)) {
       return Result.failure(RegistrationError.EMAIL_INVALID);
     }
-    if (password.length() < MIN_PASSWORD_LENGTH) {
+    if (!PasswordLength.meetsMinimum(password, MIN_PASSWORD_LENGTH)) {
       return Result.failure(RegistrationError.PASSWORD_TOO_SHORT);
     }
     if (!password.equals(request.passwordRepeat())) {

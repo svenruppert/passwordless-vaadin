@@ -30,7 +30,6 @@ import eu.jsentinel.jcustos.bootstrap.BootstrapTokenStore;
 import eu.jsentinel.jcustos.bootstrap.FileBootstrapTokenOutput;
 import eu.jsentinel.jcustos.bootstrap.FileBootstrapTokenStore;
 import eu.jsentinel.jcustos.bootstrap.InitialAdminBootstrapService;
-import eu.jsentinel.jcustos.bootstrap.MinimumLengthPasswordPolicy;
 import eu.jsentinel.jcustos.bootstrap.PasswordPolicy;
 import eu.jsentinel.jcustos.credential.password.PasswordHashingService;
 
@@ -151,7 +150,7 @@ public final class BootstrapWiring implements HasLogger {
     BootstrapStartup.initializeIfRequired(
         state, tokenStore, new BootstrapTokenGenerator(), output, config);
 
-    PasswordPolicy policy = new MinimumLengthPasswordPolicy(MIN_PASSWORD_LENGTH);
+    PasswordPolicy policy = new CodePointLengthPasswordPolicy(MIN_PASSWORD_LENGTH);
     PasswordHashingService hashing = AppPasswordHashing.modern();
     InitialAdminBootstrapService service = new InitialAdminBootstrapService(
         state, tokenStore, adminStore,
@@ -159,7 +158,7 @@ public final class BootstrapWiring implements HasLogger {
         policy,
         config.tokenValidity(), Clock.systemUTC());
     log.info("Initial-admin bootstrap pipeline wired: hashing=BouncyCastle/modern (Argon2id), "
-        + "policy=MinimumLengthPasswordPolicy({} chars), usernamePattern=[A-Za-z0-9._-] (1–64 chars)",
+        + "policy=CodePointLengthPasswordPolicy({} code points), usernamePattern=[A-Za-z0-9._-] (1–64 chars)",
         policy.minLength().orElse(1));
     return new BootstrapWiring(state, service, policy, hashing);
   }

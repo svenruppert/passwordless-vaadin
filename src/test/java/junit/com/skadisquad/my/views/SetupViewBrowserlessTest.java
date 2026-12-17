@@ -35,6 +35,9 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static junit.com.skadisquad.my.CodePointPasswords.EIGHT_EMOJI;
+import static junit.com.skadisquad.my.CodePointPasswords.FIFTEEN_MIXED;
+import static junit.com.skadisquad.my.CodePointPasswords.FOURTEEN_MIXED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -173,6 +176,23 @@ class SetupViewBrowserlessTest extends BrowserlessTest {
 
     assertEquals(0, com.skadisquad.my.security.model.UserDirectoryProvider.directory()
         .all().count());
+  }
+
+  @Test
+  @DisplayName("the minimum counts code points: 14 are refused before the service, 15 reach it")
+  void passwordMinimumCountsCodePoints() throws Exception {
+    for (String tooShort : List.of(EIGHT_EMOJI, FOURTEEN_MIXED)) {
+      SetupView view = constructWithBootstrapRequired();
+      fillFields(view, "tok", "alice", tooShort, tooShort);
+      callSubmit(view);
+      assertEquals("tok", privatePasswordValue(view, "tokenField"),
+          "rejected by the length check, the bootstrap service was not called");
+    }
+    SetupView view = constructWithBootstrapRequired();
+    fillFields(view, "tok", "alice", FIFTEEN_MIXED, FIFTEEN_MIXED);
+    callSubmit(view);
+    assertEquals("", privatePasswordValue(view, "tokenField"),
+        "15 code points pass the length check and reach the service (wrong token)");
   }
 
   @Test

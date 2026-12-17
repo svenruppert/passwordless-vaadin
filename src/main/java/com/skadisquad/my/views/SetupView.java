@@ -18,6 +18,7 @@ package com.skadisquad.my.views;
 
 import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.i18n.I18nSupport;
+import com.skadisquad.my.security.PasswordLength;
 import com.skadisquad.my.security.bootstrap.BootstrapWiring;
 import com.skadisquad.my.security.services.PasswordPreflight;
 import com.skadisquad.my.views.ui.Sq;
@@ -164,7 +165,7 @@ public class SetupView extends Composite<Div>
             + "displayNamePresent={}, emailPresent={}",
         username,
         token == null ? 0 : token.length(),
-        password == null ? 0 : password.length(),
+        PasswordLength.codePoints(password),
         blankToNull(displayNameField.getValue()) != null,
         blankToNull(emailField.getValue()) != null);
 
@@ -182,9 +183,9 @@ public class SetupView extends Composite<Div>
       return;
     }
     int minLength = minPasswordLength();
-    if (password.length() < minLength) {
+    if (!PasswordLength.meetsMinimum(password, minLength)) {
       logger().warn("Setup rejected: password length={} below minimum={}",
-          password.length(), minLength);
+          PasswordLength.codePoints(password), minLength);
       warn(tr(K_E_TOOSHORT,
           "Password must be at least {0} characters long.",
           minLength));
@@ -192,7 +193,7 @@ public class SetupView extends Composite<Div>
     }
     if (!PasswordPreflight.isAcceptable(password)) {
       logger().warn("Setup rejected: password flagged by local blocklist (length={})",
-          password.length());
+          PasswordLength.codePoints(password));
       warn(tr(K_E_BLOCKED,
           "Password rejected — it appears on a known-bad list. Pick something different."));
       return;

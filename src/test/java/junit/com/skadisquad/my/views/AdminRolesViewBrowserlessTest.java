@@ -38,6 +38,9 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static junit.com.skadisquad.my.CodePointPasswords.EIGHT_EMOJI;
+import static junit.com.skadisquad.my.CodePointPasswords.FIFTEEN_MIXED;
+import static junit.com.skadisquad.my.CodePointPasswords.FOURTEEN_MIXED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -109,6 +112,18 @@ class AdminRolesViewBrowserlessTest extends BrowserlessTest {
         .filter(user -> "tove".equals(user.name())).findFirst().orElseThrow();
     assertTrue(tove.id() > 0L);
     assertNotEquals(highestBefore + 1L, tove.id(), "no successor of the highest id");
+  }
+
+  @Test
+  @DisplayName("'New user' counts code points: 14 are refused, exactly 15 are accepted")
+  void createUserCountsCodePoints() {
+    navigate(AdminRolesView.class);
+    createUser("eira", EIGHT_EMOJI);
+    createUser("eira", FOURTEEN_MIXED);
+    assertFalse(UserDirectoryProvider.directory().hasUsername("eira"),
+        "8 emoji and a 14-code-point mix are too short");
+    createUser("eira", FIFTEEN_MIXED);
+    assertTrue(UserDirectoryProvider.directory().hasUsername("eira"));
   }
 
   private void createUser(String username, String password) {

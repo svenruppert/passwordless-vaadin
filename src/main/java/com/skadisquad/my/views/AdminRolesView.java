@@ -16,6 +16,7 @@
 
 package com.skadisquad.my.views;
 
+import com.skadisquad.my.security.PasswordLength;
 import com.skadisquad.my.security.bootstrap.BootstrapWiring;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectory;
@@ -286,7 +287,7 @@ public class AdminRolesView extends Composite<VerticalLayout>
             "Username, password and initial role are required."));
         return;
       }
-      if (p.length() < BootstrapWiring.MIN_PASSWORD_LENGTH) {
+      if (!PasswordLength.meetsMinimum(p, BootstrapWiring.MIN_PASSWORD_LENGTH)) {
         warn(tr(K_CR_E_SHORT, "The password needs at least {0} characters.",
             BootstrapWiring.MIN_PASSWORD_LENGTH));
         return;
