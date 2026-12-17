@@ -19,6 +19,7 @@ package com.skadisquad.my.security.bootstrap;
 import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.security.AppLogout;
 import com.skadisquad.my.security.SessionBookkeeping;
+import com.skadisquad.my.views.AppLoginView;
 import com.skadisquad.my.views.SetupView;
 import eu.jsentinel.jcustos.authentication.AuthenticationService;
 import eu.jsentinel.jcustos.authorization.api.AuthorizationService;
@@ -71,6 +72,15 @@ public class JCustosBootstrapInitListener
           }
         }));
 
+    bootstrapOnce();
+    // Per service, after the bootstrap (as in the jCustos template): the security-version
+    // check with its reroute to the login, so a session whose user's security version changed
+    // (roles, status, password) is ended on its next request, and the reference error handler.
+    VaadinJCustosStarter.serviceInit(event, AppLoginView.class);
+  }
+
+  /** Runs the bootstrap chain once per JVM; a further service reuses the configuration. */
+  private void bootstrapOnce() {
     if (!DONE.compareAndSet(false, true)) {
       return;
     }

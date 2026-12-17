@@ -18,6 +18,7 @@ package junit.com.skadisquad.my.security.bootstrap;
 
 import com.skadisquad.my.security.bootstrap.JCustosBootstrapInitListener;
 import com.vaadin.flow.server.ServiceInitEvent;
+import eu.jsentinel.jcustos.session.vaadin.VersionEnforcement;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("JCustosBootstrapInitListener — serviceInit() wiring")
 class JCustosBootstrapInitListenerTest {
 
+  /** The app's setup forwarder plus the one {@code VaadinJCustosStarter.serviceInit} adds. */
+  private static final int LISTENERS_PER_SERVICE = 2;
+
   @BeforeEach
   void resetDone() throws Exception {
     setDone(false);
@@ -44,15 +48,17 @@ class JCustosBootstrapInitListenerTest {
   }
 
   @Test
-  @DisplayName("serviceInit registers exactly one UIInitListener on the service")
-  void registersOneUIInitListener() {
+  @DisplayName("serviceInit registers the setup forwarder and jCustos' version enforcement")
+  void registersForwarderAndVersionEnforcement() {
     RecordingVaadinService service = new RecordingVaadinService();
     ServiceInitEvent event = new ServiceInitEvent(service);
 
     new JCustosBootstrapInitListener().serviceInit(event);
 
-    assertEquals(1, service.captured.size(),
-        "serviceInit must register exactly one UIInitListener");
+    assertEquals(LISTENERS_PER_SERVICE, service.captured.size(),
+        "the app's setup forwarder and the UI listener of VaadinJCustosStarter.serviceInit");
+    assertTrue(VersionEnforcement.isRegistered(service),
+        "drift detection is active: the version enforcer is registered on the service");
   }
 
   @Test
@@ -80,8 +86,9 @@ class JCustosBootstrapInitListenerTest {
     listener.serviceInit(new ServiceInitEvent(secondService));
 
     // Per-event UIInitListener still registers (each request gets a forwarder)
-    assertEquals(1, firstService.captured.size());
-    assertEquals(1, secondService.captured.size());
+    assertEquals(LISTENERS_PER_SERVICE, firstService.captured.size());
+    assertEquals(LISTENERS_PER_SERVICE, secondService.captured.size());
+    assertTrue(VersionEnforcement.isRegistered(secondService));
     // DONE remains true — the pipeline did not run again
     assertTrue(doneValue(),
         "DONE must remain true after second invocation");

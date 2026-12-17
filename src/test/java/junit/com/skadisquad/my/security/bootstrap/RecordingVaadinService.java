@@ -28,7 +28,12 @@ import com.vaadin.flow.shared.Registration;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
  * Minimal hand-rolled {@link VaadinService} stub. Captures every
@@ -59,5 +64,42 @@ final class RecordingVaadinService extends VaadinService {
   @Override public URL getResource(String s) { return null; }
   @Override public InputStream getResourceAsStream(String s) { return null; }
   @Override public String resolveResource(String s) { return s; }
-  @Override protected VaadinContext constructVaadinContext() { return null; }
+  @Override protected VaadinContext constructVaadinContext() { return new MapContext(); }
+
+  /** A context that keeps attributes in a map: jCustos marks the service as enforced there. */
+  private static final class MapContext implements VaadinContext {
+    private final Map<Class<?>, Object> attributes = new ConcurrentHashMap<>();
+
+    @Override
+    public <T> T getAttribute(Class<T> type, Supplier<T> defaultValueSupplier) {
+      if (defaultValueSupplier == null) {
+        return type.cast(attributes.get(type));
+      }
+      return type.cast(attributes.computeIfAbsent(type, key -> defaultValueSupplier.get()));
+    }
+
+    @Override
+    public <T> void setAttribute(Class<T> type, T value) {
+      if (value == null) {
+        attributes.remove(type);
+      } else {
+        attributes.put(type, value);
+      }
+    }
+
+    @Override
+    public void removeAttribute(Class<?> type) {
+      attributes.remove(type);
+    }
+
+    @Override
+    public Enumeration<String> getContextParameterNames() {
+      return Collections.emptyEnumeration();
+    }
+
+    @Override
+    public String getContextParameter(String name) {
+      return null;
+    }
+  }
 }
