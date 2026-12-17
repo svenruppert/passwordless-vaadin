@@ -1,0 +1,135 @@
+/*
+ * Copyright © 2013 Sven Ruppert (contact@sven-ruppert.com)
+ *
+ * Licensed under the EUPL, Version 1.2 (the "Licence");
+ * you may not use this file except in compliance with the Licence.
+ * You may obtain a copy of the Licence at:
+ *
+ *     https://joinup.ec.europa.eu/software/page/eupl
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the Licence is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the Licence for the specific language governing permissions and
+ * limitations under the Licence.
+ */
+package junit.com.skadisquad.my.views;
+
+import com.skadisquad.my.security.AppLogout;
+import com.skadisquad.my.security.SessionBookkeeping;
+import com.skadisquad.my.security.model.AppUser;
+import com.skadisquad.my.security.roles.AuthorizationRole;
+import com.skadisquad.my.security.services.SessionStoreProvider;
+import com.skadisquad.my.views.AppLoginView;
+import com.skadisquad.my.views.MainLayout;
+import com.skadisquad.my.views.MyApplicationView;
+import com.skadisquad.my.views.TeamView;
+import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.server.VaadinSessionState;
+import com.vaadin.flow.server.WrappedSession;
+import eu.jsentinel.jcustos.authorization.api.JCustosServiceResolver;
+import eu.jsentinel.jcustos.authorization.api.SubjectStores;
+import eu.jsentinel.jcustos.logout.LogoutService;
+import eu.jsentinel.jcustos.session.SessionId;
+import eu.jsentinel.jcustos.session.SessionRecord;
+import eu.jsentinel.jcustos.session.SessionStatus;
+import junit.com.skadisquad.my.TestSupport;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("Sign out — subject, session record, HTTP and Vaadin session end")
+class LogoutBrowserlessTest extends BrowserlessTest {
+
+  private static final AppUser FINN =
+      new AppUser(41L, "Finn", EnumSet.of(AuthorizationRole.APPLICANT));
+  private static final AppUser TOVE =
+      new AppUser(42L, "Tove", EnumSet.of(AuthorizationRole.TEAM));
+
+  private final List<SessionId> revokedIds = new ArrayList<>();
+
+  @BeforeEach
+  void setUp() {
+    TestSupport.seedAdminAndResetBootstrap();
+    TestSupport.freshApplications();
+    SubjectStores.subjectStore().deleteCurrentSubject(AppUser.class);
+  }
+
+  /**
+   * The mock HTTP sessions of Browserless number their ids per JVM, and the session store
+   * lives on disk: a revoked record left behind would end the session of the same number in a
+   * later test or test run.
+   */
+  @AfterEach
+  void removeRevokedRecords() {
+    revokedIds.forEach(SessionStoreProvider.sessionStore()::delete);
+  }
+
+  @Test
+  @DisplayName("the bootstrap registers the application's logout service with jCustos")
+  void logoutServiceRegistered() {
+    LogoutService registered = JCustosServiceResolver.findLogoutService().orElseThrow();
+    assertSame(AppLogout.service(), registered);
+  }
+
+  @Test
+  @DisplayName("an applicant's sign-out revokes the record, ends the sessions, /my-application goes to /login")
+  void applicantSignsOut() {
+    signOutAndCheck(FINN, MyApplicationView.class, MyApplicationView.NAV);
+  }
+
+  @Test
+  @DisplayName("a team member's sign-out ends the sessions, /team goes to /login")
+  void teamMemberSignsOut() {
+    signOutAndCheck(TOVE, TeamView.class, TeamView.NAV);
+  }
+
+  private <T extends Component> void signOutAndCheck(AppUser user, Class<T> protectedView,
+      String route) {
+    SubjectStores.subjectStore().setCurrentSubject(user, AppUser.class);
+    SessionBookkeeping.recordCurrentSession(user);
+    navigate(route, protectedView);
+    VaadinSession vaadin = VaadinSession.getCurrent();
+    WrappedSession httpSession = vaadin.getSession();
+    SessionId sessionId = SessionId.of(httpSession.getId());
+    revokedIds.add(sessionId);
+    assertEquals(SessionStatus.ACTIVE, record(sessionId).status());
+
+    test($(Button.class).id(MainLayout.ID_SIGN_OUT)).click();
+
+    assertTrue(SubjectStores.subjectStore().currentSubject(AppUser.class).isEmpty(),
+        "the subject is cleared");
+    assertEquals(SessionStatus.REVOKED, record(sessionId).status(),
+        "the jCustos session record is revoked");
+    assertNotEquals(VaadinSessionState.OPEN, vaadin.getState(),
+        "the Vaadin session is closed");
+    assertTrue(invalidated(httpSession), "the HTTP session is invalidated");
+    navigate(route, AppLoginView.class);
+  }
+
+  private static SessionRecord record(SessionId id) {
+    return SessionStoreProvider.sessionStore().findById(id).orElseThrow();
+  }
+
+  private static boolean invalidated(WrappedSession httpSession) {
+    try {
+      httpSession.getAttributeNames();
+      return false;
+    } catch (IllegalStateException invalidated) {
+      return true;
+    }
+  }
+}

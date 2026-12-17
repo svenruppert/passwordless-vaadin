@@ -17,6 +17,7 @@
 package com.skadisquad.my.views;
 
 import com.skadisquad.my.i18n.I18nSupport;
+import com.skadisquad.my.security.AppLogout;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.permissions.AppPermission;
 import com.skadisquad.my.security.roles.AuthorizationRole;
@@ -27,10 +28,7 @@ import eu.jsentinel.jcustos.authorization.api.AuthorizationService;
 import eu.jsentinel.jcustos.authorization.api.JCustosServiceResolver;
 import eu.jsentinel.jcustos.authorization.api.SubjectStores;
 import eu.jsentinel.jcustos.logout.LogoutScope;
-import eu.jsentinel.jcustos.logout.LogoutService;
 import eu.jsentinel.jcustos.logout.SubjectId;
-import eu.jsentinel.jcustos.logout.vaadin.DefaultVaadinLogoutGateway;
-import eu.jsentinel.jcustos.logout.vaadin.VaadinLogoutService;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.button.Button;
@@ -82,13 +80,7 @@ public class MainLayout extends Div
   private static final String K_FOOTER_PRIVACY = "layout.footer.privacy";
   private static final String K_FOOTER_IMPRINT = "layout.footer.imprint";
 
-  private static final LogoutService LOGOUT_SERVICE =
-      new VaadinLogoutService<>(
-          SubjectStores.subjectStore(), AppUser.class,
-          new DefaultVaadinLogoutGateway(),
-          "/" + AppLoginView.NAV,
-          /* closeVaadinSession= */ true,
-          /* invalidateHttpSession= */ true);
+  public static final String ID_SIGN_OUT = "sign-out";
 
   private final Div brandSlot = new Div();
   private final Nav nav = new Nav();
@@ -192,6 +184,7 @@ public class MainLayout extends Div
 
   private Button signOutButton() {
     Button signOut = new Button(tr(K_SIGN_OUT, "Sign out"), e -> logout());
+    signOut.setId(ID_SIGN_OUT);
     signOut.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
     signOut.addClassName(CSS_NAV_LINK);
     return signOut;
@@ -232,6 +225,6 @@ public class MainLayout extends Div
     SubjectId subjectId = currentSubject()
         .map(u -> SubjectId.of(String.valueOf(u.id())))
         .orElse(SubjectId.of("anonymous"));
-    LOGOUT_SERVICE.logout(subjectId, LogoutScope.CurrentSession);
+    AppLogout.service().logout(subjectId, LogoutScope.CurrentSession);
   }
 }

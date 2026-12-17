@@ -45,6 +45,11 @@ Passwords need at least 15 characters everywhere (registration, setup,
 "create user" in the administration), as NIST SP 800-63B-4 asks for
 passwords that are the only authentication factor.
 
+"Sign out" ends the session completely: the session record in the jCustos
+store is marked revoked, the HTTP session is invalidated and the Vaadin
+session closed, so the old session cookie leads back to `/login`. The same
+logout service is registered with jCustos at bootstrap.
+
 ### Application life cycle
 
 `DRAFT` → `SUBMITTED` → `IN_REVIEW` → `ACCEPTED` / `REJECTED`.

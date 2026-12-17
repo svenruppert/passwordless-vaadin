@@ -25,6 +25,7 @@ import eu.jsentinel.jcustos.session.JCustosVersion;
 import eu.jsentinel.jcustos.session.SessionId;
 import eu.jsentinel.jcustos.session.SessionRecord;
 import eu.jsentinel.jcustos.session.SessionStatus;
+import eu.jsentinel.jcustos.session.SessionStore;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.WrappedSession;
 
@@ -63,6 +64,38 @@ public final class SessionBookkeeping {
     } catch (RuntimeException failure) {
       // session bookkeeping must not block login
       HasLogger.staticLogger().debug("Session bookkeeping skipped: {}", failure.toString());
+    }
+  }
+
+  /**
+   * Marks the record of the current HTTP session {@link SessionStatus#REVOKED} on sign-out.
+   * The record is kept, as jCustos keeps revoked records: the session list shows the session
+   * as ended, and the per-request check of every node refuses the old session cookie even if
+   * the container still knew the session.
+   *
+   * @return whether a record was found and revoked
+   */
+  public static boolean endCurrentSession() {
+    try {
+      VaadinSession vaadin = VaadinSession.getCurrent();
+      WrappedSession wrapped = vaadin == null ? null : vaadin.getSession();
+      String sessionId = wrapped == null ? null : wrapped.getId();
+      if (sessionId == null) {
+        return false;
+      }
+      SessionStore store = SessionStoreProvider.sessionStore();
+      return store.findById(SessionId.of(sessionId))
+          .map(open -> {
+            store.save(open.withStatus(SessionStatus.REVOKED)
+                .withLastActivityAt(Instant.now(Clock.systemUTC())));
+            return true;
+          })
+          .orElse(false);
+    } catch (RuntimeException failure) {
+      // the sign-out itself (subject cleared, session invalidated) must go on
+      HasLogger.staticLogger().warn("Session record not revoked on sign-out: {}",
+          failure.getClass().getName());
+      return false;
     }
   }
 }
