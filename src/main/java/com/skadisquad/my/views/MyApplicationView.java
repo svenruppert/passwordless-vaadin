@@ -29,6 +29,7 @@ import com.skadisquad.my.service.ApplicationServiceProvider;
 import com.skadisquad.my.views.application.ApplicationForm;
 import com.skadisquad.my.views.application.ApplicationTexts;
 import com.skadisquad.my.views.application.StatusSteps;
+import com.skadisquad.my.views.ui.TrialBanner;
 import com.skadisquad.my.views.ui.Sq;
 import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.svenruppert.functional.result.Result;
@@ -117,6 +118,7 @@ public class MyApplicationView extends Composite<Div>
         subline, steps, statusNote, columns);
     page.addClassNames(Sq.CSS_WRAP, "sq-page");
     getContent().add(page);
+    TrialBanner.addTo(getContent());
 
     form.setValue(application.content());
     form.addChangeListener(this::autosave);

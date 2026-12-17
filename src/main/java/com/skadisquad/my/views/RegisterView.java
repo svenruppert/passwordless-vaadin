@@ -24,6 +24,7 @@ import com.skadisquad.my.service.RegistrationRequest;
 import com.skadisquad.my.service.ApplicationServiceProvider;
 import com.skadisquad.my.service.LoginNames;
 import com.skadisquad.my.service.RegistrationService;
+import com.skadisquad.my.views.ui.TrialBanner;
 import com.skadisquad.my.views.ui.AuthShell;
 import com.skadisquad.my.views.ui.LocaleSwitcher;
 import com.skadisquad.my.views.ui.Sq;
@@ -154,6 +155,7 @@ public class RegisterView extends Composite<Div>
                 + "and follow the decision.")),
         fields,
         links));
+    TrialBanner.addTo(getContent());
   }
 
   @Override

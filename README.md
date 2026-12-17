@@ -112,6 +112,7 @@ variable:
 | `app.storage.dir` | `APP_STORAGE_DIR` | `./data` | data directory |
 | `app.default.locale` | `APP_DEFAULT_LOCALE` | `de` | default UI language (`de` or `en`) |
 | `app.hibp.enabled` | – | `true` | Have-I-Been-Pwned check at registration |
+| `app.trial.banner` | `APP_TRIAL_BANNER` | `true` | trial-operation notice on start page, registration and applicant area |
 
 Example behind a TLS-terminating reverse proxy on the same host:
 

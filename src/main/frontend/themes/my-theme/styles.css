@@ -558,3 +558,13 @@ vaadin-button.sq-chip--active { border-color: var(--gold); background: var(--gol
 .app-empty { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 2.5rem 1.5rem; color: var(--muted); text-align: center; }
 .app-empty vaadin-icon { width: 40px; height: 40px; color: var(--gold); }
 .app-hero-surface { background: var(--bg2); border: 1px solid var(--hair-soft); border-top: 2px solid var(--gold); padding: 2rem; }
+
+/* Trial operation notice: thin gold-washed strip above the page content. */
+.sq-trial {
+  padding: 8px 24px;
+  background: var(--gold-wash); border-bottom: 1px solid var(--hair-soft);
+  font-family: var(--font-sans); font-size: 0.8125rem; line-height: 1.5;
+  color: var(--muted); text-align: center;
+}
+.sq-trial a { color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; }
+.sq-trial a:hover { color: var(--gold); }

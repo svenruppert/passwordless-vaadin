@@ -19,6 +19,7 @@ package com.skadisquad.my.views;
 import com.skadisquad.my.i18n.I18nSupport;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.roles.AuthorizationRole;
+import com.skadisquad.my.views.ui.TrialBanner;
 import com.skadisquad.my.views.ui.Sq;
 import eu.jsentinel.jcustos.authorization.api.SubjectStores;
 import com.vaadin.flow.component.Component;
@@ -72,6 +73,7 @@ public class PublicHomeView extends Composite<Div>
     Div root = getContent();
     root.addClassName("sq-home");
     root.add(buildHero(), buildStrip(), buildSteps());
+    TrialBanner.addTo(root);
   }
 
   private Section buildHero() {
