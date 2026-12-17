@@ -74,12 +74,14 @@ public final class BootstrapWiring implements HasLogger {
   public static final Path DEFAULT_TOKEN_FILE =
       AppStoragePaths.bootstrapTokenFile();
   /**
-   * Minimum admin password length — the single seed for the password
-   * policy. The UI hint and any pre-check pull the value back out of
-   * {@link #policy()} ({@link PasswordPolicy#minLength()}) so the
-   * server policy and the UI never drift.
+   * Minimum password length of every account — the single seed for the
+   * password policy, the registration and the admin's "create user".
+   * 15 characters follow NIST SP 800-63B-4 for passwords used as the only
+   * authentication factor. The setup UI pulls the value back out of
+   * {@link #policy()} ({@link PasswordPolicy#minLength()}) so the server
+   * policy and the UI never drift.
    */
-  private static final int MIN_PASSWORD_LENGTH = 12;
+  public static final int MIN_PASSWORD_LENGTH = 15;
 
   private static volatile BootstrapWiring current;
 

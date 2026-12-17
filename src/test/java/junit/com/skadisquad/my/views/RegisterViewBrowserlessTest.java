@@ -89,6 +89,20 @@ class RegisterViewBrowserlessTest extends BrowserlessTest {
   }
 
   @Test
+  @DisplayName("a 14-character password is refused, the hint names 15 characters")
+  void passwordNeedsFifteenCharacters() {
+    navigate(RegisterView.class);
+    PasswordField password = findInView(PasswordField.class).id(RegisterView.ID_PASSWORD);
+    assertTrue(password.getHelperText().contains("15"), password.getHelperText());
+    fill("Finn", "finn@example.org", "Nordlicht-2027", "Nordlicht-2027", true);
+    test(findInView(Button.class).id(RegisterView.ID_SUBMIT)).click();
+
+    assertInstanceOf(RegisterView.class, getCurrentView());
+    assertTrue(password.isInvalid());
+    assertFalse(UserDirectoryProvider.directory().hasUsername("finn@example.org"));
+  }
+
+  @Test
   @DisplayName("without consent no account is created")
   void consentRequired() {
     navigate(RegisterView.class);

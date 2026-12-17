@@ -179,8 +179,8 @@ class SetupViewBrowserlessTest extends BrowserlessTest {
   @DisplayName("submit with blocklisted password → PasswordPreflight rejects")
   void blocklistedPasswordWarns() throws Exception {
     SetupView view = constructWithBootstrapRequired();
-    // 'password123' is in the local blocklist and is 11 chars — pad to ≥12.
-    fillFields(view, "tok", "alice", "password1234", "password1234");
+    // 'passwordpassword' is in the local blocklist and passes the 15-char minimum.
+    fillFields(view, "tok", "alice", "passwordpassword", "passwordpassword");
 
     callSubmit(view);
 

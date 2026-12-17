@@ -41,6 +41,10 @@ granted `TEAM` in the role administration.
 Account ids are random positive 63-bit numbers, not a sequence: the id of a
 deleted account is not handed to the next registration.
 
+Passwords need at least 15 characters everywhere (registration, setup,
+"create user" in the administration), as NIST SP 800-63B-4 asks for
+passwords that are the only authentication factor.
+
 ### Application life cycle
 
 `DRAFT` → `SUBMITTED` → `IN_REVIEW` → `ACCEPTED` / `REJECTED`.

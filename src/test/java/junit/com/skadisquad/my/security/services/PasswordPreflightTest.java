@@ -87,7 +87,8 @@ class PasswordPreflightTest {
       "welcome", "welcome1",
       "12345678", "123456789", "abc12345",
       "iloveyou", "monkey", "dragon",
-      "hunter2", "trustno1"})
+      "hunter2", "trustno1",
+      "passwordpassword", "123456789012345", "1234567890123456"})
   void blocklistedPasswordsRejected(String pw) {
     assertFalse(PasswordPreflight.isAcceptable(pw),
         "expected '" + pw + "' to be flagged by the local blocklist");

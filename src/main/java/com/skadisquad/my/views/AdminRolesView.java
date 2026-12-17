@@ -16,6 +16,7 @@
 
 package com.skadisquad.my.views;
 
+import com.skadisquad.my.security.bootstrap.BootstrapWiring;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectory;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
@@ -99,6 +100,8 @@ public class AdminRolesView extends Composite<VerticalLayout>
   private static final String K_CR_A_CANCEL = "roles.create.action.cancel";
   private static final String K_CR_E_REQ = "roles.create.error.required";
   private static final String K_CR_E_WEAK = "roles.create.error.weakPassword";
+  private static final String K_CR_E_SHORT = "roles.create.error.tooShort";
+  private static final String K_CR_F_PWD_HELPER = "roles.create.field.password.helper";
   private static final String K_CR_SUCCESS = "roles.create.success";
   private static final String K_CR_E_FAIL = "roles.create.error.failed";
   private static final String K_EMPTY_TITLE = "roles.empty.title";
@@ -260,6 +263,8 @@ public class AdminRolesView extends Composite<VerticalLayout>
     username.setRequiredIndicatorVisible(true);
     PasswordField password = new PasswordField(tr(K_CR_F_PWD, "Password"));
     password.setRequiredIndicatorVisible(true);
+    password.setHelperText(tr(K_CR_F_PWD_HELPER, "At least {0} characters.",
+        BootstrapWiring.MIN_PASSWORD_LENGTH));
     TextField displayName = new TextField(tr(K_CR_F_DN, "Display name"));
     displayName.setPlaceholder(tr(K_CR_F_DN_PH, "(defaults to username)"));
     ComboBox<AuthorizationRole> role = new ComboBox<>(tr(K_CR_F_ROLE, "Initial role"));
@@ -279,6 +284,11 @@ public class AdminRolesView extends Composite<VerticalLayout>
       if (u.isEmpty() || p.isEmpty() || r == null) {
         warn(tr(K_CR_E_REQ,
             "Username, password and initial role are required."));
+        return;
+      }
+      if (p.length() < BootstrapWiring.MIN_PASSWORD_LENGTH) {
+        warn(tr(K_CR_E_SHORT, "The password needs at least {0} characters.",
+            BootstrapWiring.MIN_PASSWORD_LENGTH));
         return;
       }
       if (!PasswordPreflight.isAcceptable(p)) {

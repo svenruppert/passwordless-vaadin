@@ -50,9 +50,9 @@ class BootstrapWiringTest {
   }
 
   @Test
-  @DisplayName("policy().minLength() is the single source for the minimum (12)")
+  @DisplayName("policy().minLength() is the single source for the minimum (15, NIST SP 800-63B-4)")
   void policyMinLengthIsTheSingleSource() {
-    assertEquals(OptionalInt.of(12), BootstrapWiring.instance().policy().minLength(),
+    assertEquals(OptionalInt.of(15), BootstrapWiring.instance().policy().minLength(),
         "the server policy is the one place the minimum length is defined");
   }
 

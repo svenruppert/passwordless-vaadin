@@ -17,14 +17,18 @@
 package junit.com.skadisquad.my.views;
 
 import com.skadisquad.my.security.model.AppUser;
+import com.skadisquad.my.security.model.UserDirectoryProvider;
 import com.skadisquad.my.security.roles.AuthorizationRole;
 import com.skadisquad.my.views.AdminRolesView;
 import eu.jsentinel.jcustos.authorization.api.SubjectStores;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.textfield.PasswordField;
+import com.vaadin.flow.component.textfield.TextField;
 import junit.com.skadisquad.my.TestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +39,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -85,6 +91,40 @@ class AdminRolesViewBrowserlessTest extends BrowserlessTest {
         .collect(Collectors.toList());
     assertTrue(btnTexts.contains("New user"),
         "AdminRolesView toolbar must include a 'New user' button");
+  }
+
+  @Test
+  @DisplayName("'New user' refuses a 14-character password and gives a created user a random id")
+  void createUserNeedsFifteenCharactersAndGetsRandomId() {
+    navigate(AdminRolesView.class);
+    long highestBefore = UserDirectoryProvider.directory().all()
+        .mapToLong(AppUser::id).max().orElse(0L);
+
+    createUser("tove", "Nordlicht-2027");
+    assertFalse(UserDirectoryProvider.directory().hasUsername("tove"),
+        "14 characters are one too few");
+
+    createUser("tove", "Nordlicht-2027-Basislager");
+    AppUser tove = UserDirectoryProvider.directory().all()
+        .filter(user -> "tove".equals(user.name())).findFirst().orElseThrow();
+    assertTrue(tove.id() > 0L);
+    assertNotEquals(highestBefore + 1L, tove.id(), "no successor of the highest id");
+  }
+
+  private void createUser(String username, String password) {
+    test($view(Button.class).all().stream()
+        .filter(button -> "New user".equals(button.getText())).findFirst().orElseThrow())
+        .click();
+    PasswordField passwordField = $(PasswordField.class).single();
+    assertTrue(passwordField.getHelperText().contains("15"), passwordField.getHelperText());
+    test($(TextField.class).all().stream()
+        .filter(field -> "Username".equals(field.getLabel())).findFirst().orElseThrow())
+        .setValue(username);
+    test(passwordField).setValue(password);
+    test($(Button.class).all().stream()
+        .filter(button -> "Create".equals(button.getText())).findFirst().orElseThrow())
+        .click();
+    $(Dialog.class).all().forEach(Dialog::close);
   }
 
   @Test

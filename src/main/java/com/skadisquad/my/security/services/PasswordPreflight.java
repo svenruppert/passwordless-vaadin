@@ -65,7 +65,9 @@ public final class PasswordPreflight {
           "welcome", "welcome1",
           "12345678", "123456789", "abc12345",
           "iloveyou", "monkey", "dragon",
-          "hunter2", "trustno1"));
+          "hunter2", "trustno1",
+          // entries that pass the 15-character minimum
+          "passwordpassword", "123456789012345", "1234567890123456"));
 
   /**
    * Lazy holder for the HIBP checker — the JDK {@code HttpClient}

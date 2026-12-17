@@ -132,8 +132,11 @@ class RegistrationServiceTest {
     assertEquals(RegistrationError.CONSENT_REQUIRED, error(registration.register(
         new RegistrationRequest("A", "a@example.org", PASSWORD, PASSWORD, false), null)));
     assertEquals(RegistrationError.PASSWORD_COMPROMISED, error(registration.register(
-        new RegistrationRequest("A", "a@example.org", "administrator", "administrator", true),
-        null)), "blocklisted passwords are rejected (local blocklist, length >= 12 here)");
+        new RegistrationRequest("A", "a@example.org", "passwordpassword", "passwordpassword",
+            true), null)), "blocklisted passwords are rejected (local blocklist, length >= 15)");
+    assertEquals(RegistrationError.PASSWORD_TOO_SHORT, error(registration.register(
+        new RegistrationRequest("A", "a@example.org", "Nordlicht-2027", "Nordlicht-2027", true),
+        null)), "14 characters are one too few (NIST SP 800-63B-4: at least 15)");
     assertEquals(0, directory.all().count());
   }
 

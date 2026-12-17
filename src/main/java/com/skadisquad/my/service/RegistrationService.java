@@ -17,6 +17,7 @@
 package com.skadisquad.my.service;
 
 import com.skadisquad.my.domain.Contact;
+import com.skadisquad.my.security.bootstrap.BootstrapWiring;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectory;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
@@ -39,8 +40,8 @@ import java.util.function.Supplier;
  */
 public final class RegistrationService implements HasLogger {
 
-  /** Same minimum as the bootstrap administrator's password policy. */
-  public static final int MIN_PASSWORD_LENGTH = 12;
+  /** Same minimum as the bootstrap administrator's password policy (NIST SP 800-63B-4). */
+  public static final int MIN_PASSWORD_LENGTH = BootstrapWiring.MIN_PASSWORD_LENGTH;
   public static final int MAX_NAME_LENGTH = 120;
 
   private static volatile RegistrationService shared;
