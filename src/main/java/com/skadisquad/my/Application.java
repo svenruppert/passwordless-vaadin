@@ -71,6 +71,12 @@ public final class Application implements HasLogger {
   /** Report-only until the app has been checked under the enforced policy. */
   public static final String DEFAULT_CONTENT_SECURITY_POLICY = "warn";
   static final String CSP_INIT_PARAMETER = "contentSecurityPolicy";
+  /**
+   * Container classpath entries Jetty scans for routes and initializers: every jar (the fat jar)
+   * and a {@code classes} directory, which is where the routes are when the server is started
+   * from a build tree, as in the tests.
+   */
+  static final String CONTAINER_SCAN_PATTERN = ".*\\.jar$|.*/classes/?$";
 
   private Application() {
   }
@@ -116,7 +122,7 @@ public final class Application implements HasLogger {
         base = resources.newMemoryResource(Application.class.getResource("/"));
       }
       webapp.setBaseResource(base);
-      webapp.setAttribute(MetaInfConfiguration.CONTAINER_JAR_PATTERN, ".*\\.jar$");
+      webapp.setAttribute(MetaInfConfiguration.CONTAINER_JAR_PATTERN, CONTAINER_SCAN_PATTERN);
       webapp.setAttribute(MetaInfConfiguration.WEBINF_JAR_PATTERN, ".*\\.jar$");
       webapp.setParentLoaderPriority(true);
 

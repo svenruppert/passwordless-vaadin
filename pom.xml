@@ -43,6 +43,7 @@
     </licenses>
 
     <properties>
+        <asm.version>9.10.1</asm.version>
         <license.copyrightOwners>Sven Ruppert (contact@sven-ruppert.com)</license.copyrightOwners>
         <licenseName>European Union Public Licence 1.2</licenseName>
 
@@ -129,6 +130,33 @@
 
     <dependencyManagement>
         <dependencies>
+            <!--
+                One ASM version for every build, not only the fat jar: the embedded
+                Jetty's annotation scan also runs in the test that replays a session
+                cookie against Application (OldSessionCookieReplayTest), and the
+                default mix of asm 9.8 with asm-tree/-commons 9.9.1 cannot read
+                Java-26 class files (major 70). See the _shadejar profile.
+            -->
+            <dependency>
+                <groupId>org.ow2.asm</groupId>
+                <artifactId>asm</artifactId>
+                <version>${asm.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.ow2.asm</groupId>
+                <artifactId>asm-tree</artifactId>
+                <version>${asm.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.ow2.asm</groupId>
+                <artifactId>asm-commons</artifactId>
+                <version>${asm.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.ow2.asm</groupId>
+                <artifactId>asm-analysis</artifactId>
+                <version>${asm.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.vaadin</groupId>
                 <artifactId>vaadin-bom</artifactId>
@@ -614,7 +642,7 @@
                             <dependency>
                                 <groupId>org.ow2.asm</groupId>
                                 <artifactId>asm</artifactId>
-                                <version>9.10.1</version> <!-- Use a newer version of ASM -->
+                                <version>${asm.version}</version> <!-- Use a newer version of ASM -->
                             </dependency>
                         </dependencies>
                     </plugin>
@@ -713,22 +741,22 @@
                 <dependency>
                     <groupId>org.ow2.asm</groupId>
                     <artifactId>asm</artifactId>
-                    <version>9.10.1</version>
+                    <version>${asm.version}</version>
                 </dependency>
                 <dependency>
                     <groupId>org.ow2.asm</groupId>
                     <artifactId>asm-tree</artifactId>
-                    <version>9.10.1</version>
+                    <version>${asm.version}</version>
                 </dependency>
                 <dependency>
                     <groupId>org.ow2.asm</groupId>
                     <artifactId>asm-commons</artifactId>
-                    <version>9.10.1</version>
+                    <version>${asm.version}</version>
                 </dependency>
                 <dependency>
                     <groupId>org.ow2.asm</groupId>
                     <artifactId>asm-analysis</artifactId>
-                    <version>9.10.1</version>
+                    <version>${asm.version}</version>
                 </dependency>
             </dependencies>
             <build>
