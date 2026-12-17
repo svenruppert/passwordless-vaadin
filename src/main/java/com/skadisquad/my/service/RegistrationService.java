@@ -20,6 +20,7 @@ import com.skadisquad.my.domain.Contact;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectory;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
+import com.skadisquad.my.security.model.UserIds;
 import com.skadisquad.my.security.roles.AuthorizationRole;
 import com.skadisquad.my.security.services.PasswordPreflight;
 import com.svenruppert.dependencies.core.logger.HasLogger;
@@ -120,10 +121,9 @@ public final class RegistrationService implements HasLogger {
     if (users.hasUsername(email)) {
       return Result.failure(RegistrationError.EMAIL_TAKEN);
     }
-    long id = users.all().mapToLong(AppUser::id).max().orElse(0L) + 1L;
-    AppUser user = new AppUser(id, name, EnumSet.of(AuthorizationRole.APPLICANT));
+    AppUser user = new AppUser(UserIds.next(users), name, EnumSet.of(AuthorizationRole.APPLICANT));
     users.addUser(email, password, user);
-    logger().info("Registered applicant account {}", id);
+    logger().info("Registered applicant account {}", user.id());
     return Result.success(user);
   }
 }

@@ -19,13 +19,13 @@ package com.skadisquad.my.security.bootstrap;
 import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectory;
+import com.skadisquad.my.security.model.UserIds;
 import com.skadisquad.my.security.roles.AuthorizationRole;
 import eu.jsentinel.jcustos.bootstrap.AdministratorAccountStore;
 import eu.jsentinel.jcustos.bootstrap.NewAdministrator;
 
 import java.util.EnumSet;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Adapter from {@link AdministratorAccountStore} (the bootstrap-flow
@@ -42,7 +42,6 @@ public final class AdministratorAccountStoreImpl
     implements AdministratorAccountStore, HasLogger {
 
   private final UserDirectory directory;
-  private final AtomicLong idSequence = new AtomicLong(1000);
 
   public AdministratorAccountStoreImpl(UserDirectory directory) {
     this.directory = Objects.requireNonNull(directory, "directory");
@@ -60,7 +59,7 @@ public final class AdministratorAccountStoreImpl
         ? newAdministrator.username()
         : newAdministrator.displayName();
     AppUser user = new AppUser(
-        idSequence.getAndIncrement(),
+        UserIds.next(directory),
         displayName,
         EnumSet.of(AuthorizationRole.ADMIN, AuthorizationRole.TEAM));
     logger().info("Persisting initial administrator: username='{}', id={}, displayName='{}', roles={}",

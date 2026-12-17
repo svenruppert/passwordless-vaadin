@@ -19,6 +19,7 @@ package com.skadisquad.my.views;
 import com.skadisquad.my.security.model.AppUser;
 import com.skadisquad.my.security.model.UserDirectory;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
+import com.skadisquad.my.security.model.UserIds;
 import com.skadisquad.my.security.roles.AuthorizationRole;
 import com.skadisquad.my.security.services.PasswordPreflight;
 import com.skadisquad.my.security.services.VersionBumper;
@@ -286,7 +287,8 @@ public class AdminRolesView extends Composite<VerticalLayout>
       }
       String display = displayName.getValue() == null || displayName.getValue().isBlank()
           ? u : displayName.getValue();
-      AppUser created = new AppUser(nextId(), display, EnumSet.of(r));
+      AppUser created = new AppUser(
+          UserIds.next(UserDirectoryProvider.directory()), display, EnumSet.of(r));
       try {
         UserDirectoryProvider.directory().addUser(u, p, created);
         success(tr(K_CR_SUCCESS, "Created user {0}.", u));
@@ -304,13 +306,6 @@ public class AdminRolesView extends Composite<VerticalLayout>
 
     dialog.getFooter().add(cancel, save);
     dialog.open();
-  }
-
-  private static Long nextId() {
-    return UserDirectoryProvider.directory().all()
-        .mapToLong(AppUser::id)
-        .max()
-        .orElse(0L) + 1L;
   }
 
   private void refresh() {

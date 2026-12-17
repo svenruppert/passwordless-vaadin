@@ -38,6 +38,9 @@ Applicants register themselves and get the role `APPLICANT` only. The
 bootstrap administrator gets `ADMIN` and `TEAM`; further team members are
 granted `TEAM` in the role administration.
 
+Account ids are random positive 63-bit numbers, not a sequence: the id of a
+deleted account is not handed to the next registration.
+
 ### Application life cycle
 
 `DRAFT` → `SUBMITTED` → `IN_REVIEW` → `ACCEPTED` / `REJECTED`.

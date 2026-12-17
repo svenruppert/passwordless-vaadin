@@ -37,11 +37,15 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("RegistrationService — applicant self-registration")
@@ -75,12 +79,35 @@ class RegistrationServiceTest {
   }
 
   @Test
-  @DisplayName("ids continue after existing accounts")
-  void idsContinue() {
+  @DisplayName("ids are random and positive, not the successor of the highest id")
+  void idsAreRandom() {
     directory.addUser("admin", "abcdef-abcdef-1",
         new AppUser(1000L, "Admin", EnumSet.of(AuthorizationRole.ADMIN)));
-    AppUser user = register("a@example.org").getOrThrow();
-    assertEquals(1001L, user.id());
+    List<Long> ids = new ArrayList<>();
+    for (int i = 1; i <= 5; i++) {
+      ids.add(registration.register(request("a" + i + "@example.org"), "10.0.1." + i)
+          .getOrThrow().id());
+    }
+    assertEquals(5, Set.copyOf(ids).size(), "all ids differ");
+    assertTrue(ids.stream().allMatch(id -> id > 0L));
+    assertFalse(ids.contains(1001L), "no successor of the admin id");
+    for (int i = 1; i < ids.size(); i++) {
+      assertNotEquals(ids.get(i - 1) + 1L, ids.get(i), "ids are not sequential: " + ids);
+    }
+  }
+
+  @Test
+  @DisplayName("deleting the newest account and registering again never yields its id")
+  void deletedIdIsNotReused() {
+    register("first@example.org").getOrThrow();
+    for (int round = 1; round <= 3; round++) {
+      String email = "newest" + round + "@example.org";
+      AppUser newest = registration.register(request(email), "10.0.2." + round).getOrThrow();
+      directory.deleteUser(newest.id());
+      AppUser next = registration.register(request("again" + round + "@example.org"),
+          "10.0.3." + round).getOrThrow();
+      assertNotEquals(newest.id(), next.id());
+    }
   }
 
   @Test
