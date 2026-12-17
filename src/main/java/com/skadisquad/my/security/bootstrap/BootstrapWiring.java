@@ -18,6 +18,7 @@ package com.skadisquad.my.security.bootstrap;
 
 import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.security.model.UserDirectoryProvider;
+import com.skadisquad.my.security.services.AppPasswordHashing;
 import com.skadisquad.my.security.storage.AppStoragePaths;
 import eu.jsentinel.jcustos.bootstrap.BootstrapConfiguration;
 import eu.jsentinel.jcustos.bootstrap.BootstrapMode;
@@ -31,7 +32,7 @@ import eu.jsentinel.jcustos.bootstrap.FileBootstrapTokenStore;
 import eu.jsentinel.jcustos.bootstrap.InitialAdminBootstrapService;
 import eu.jsentinel.jcustos.bootstrap.MinimumLengthPasswordPolicy;
 import eu.jsentinel.jcustos.bootstrap.PasswordPolicy;
-import eu.jsentinel.jcustos.credential.password.bouncycastle.BouncyCastleHashingServices;
+import eu.jsentinel.jcustos.credential.password.PasswordHashingService;
 
 import java.nio.file.Path;
 import java.time.Clock;
@@ -55,7 +56,7 @@ import java.time.Clock;
  *       {@link AdministratorAccountStoreImpl} adapter.</li>
  * </ol>
  *
- * <p>Hash generation uses the same {@code BouncyCastleHashingServices.modern()}
+ * <p>Hash generation uses the same {@code AppPasswordHashing.modern()}
  * (Argon2id) that the hardening layer registers on the runtime — so
  * the admin hash created here matches the format the
  * {@code PersistentUserDirectory} verifies against on login.
@@ -88,13 +89,21 @@ public final class BootstrapWiring implements HasLogger {
   private final BootstrapStateService stateService;
   private final InitialAdminBootstrapService bootstrapService;
   private final PasswordPolicy passwordPolicy;
+  private final PasswordHashingService hashing;
 
   private BootstrapWiring(BootstrapStateService stateService,
                           InitialAdminBootstrapService bootstrapService,
-                          PasswordPolicy passwordPolicy) {
+                          PasswordPolicy passwordPolicy,
+                          PasswordHashingService hashing) {
     this.stateService = stateService;
     this.bootstrapService = bootstrapService;
     this.passwordPolicy = passwordPolicy;
+    this.hashing = hashing;
+  }
+
+  /** The Argon2id pipeline of the first-admin setup (shares the application's KDF limiter). */
+  public PasswordHashingService hashing() {
+    return hashing;
   }
 
   public BootstrapStateService stateService() {
@@ -143,14 +152,15 @@ public final class BootstrapWiring implements HasLogger {
         state, tokenStore, new BootstrapTokenGenerator(), output, config);
 
     PasswordPolicy policy = new MinimumLengthPasswordPolicy(MIN_PASSWORD_LENGTH);
+    PasswordHashingService hashing = AppPasswordHashing.modern();
     InitialAdminBootstrapService service = new InitialAdminBootstrapService(
         state, tokenStore, adminStore,
-        BouncyCastleHashingServices.modern(),
+        hashing,
         policy,
         config.tokenValidity(), Clock.systemUTC());
     log.info("Initial-admin bootstrap pipeline wired: hashing=BouncyCastle/modern (Argon2id), "
         + "policy=MinimumLengthPasswordPolicy({} chars), usernamePattern=[A-Za-z0-9._-] (1–64 chars)",
         policy.minLength().orElse(1));
-    return new BootstrapWiring(state, service, policy);
+    return new BootstrapWiring(state, service, policy, hashing);
   }
 }

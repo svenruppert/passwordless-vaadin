@@ -31,7 +31,7 @@ import com.skadisquad.my.service.RegistrationRateLimiter;
 import com.skadisquad.my.service.RegistrationService;
 import com.skadisquad.my.security.services.PasswordPreflight;
 import eu.jsentinel.jcustos.authorization.api.SubjectStores;
-import eu.jsentinel.jcustos.credential.password.bouncycastle.BouncyCastleHashingServices;
+import com.skadisquad.my.security.services.AppPasswordHashing;
 
 import java.lang.reflect.Field;
 import java.time.Clock;
@@ -121,7 +121,7 @@ public final class TestSupport {
   public static void seedAdminAndResetBootstrap() {
     PersistentUserDirectory seeded = new PersistentUserDirectory(
         new InMemoryUserDirectoryPersistence(),
-        BouncyCastleHashingServices.modern());
+        AppPasswordHashing.modern());
     seeded.addUser("admin", "abcdef-abcdef-1",
         new AppUser(1000L, "Administrator",
             EnumSet.of(AuthorizationRole.ADMIN, AuthorizationRole.TEAM)));
@@ -140,7 +140,7 @@ public final class TestSupport {
   public static void clearAdminAndResetBootstrap() {
     PersistentUserDirectory empty = new PersistentUserDirectory(
         new InMemoryUserDirectoryPersistence(),
-        BouncyCastleHashingServices.modern());
+        AppPasswordHashing.modern());
     UserDirectoryProvider.setDirectory(empty);
     freshApplications();
     resetStaticField(BootstrapWiring.class, "current", null);

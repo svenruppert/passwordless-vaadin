@@ -16,9 +16,9 @@
 
 package com.skadisquad.my.security.bootstrap;
 
+import com.skadisquad.my.security.services.AppPasswordHashing;
 import eu.jsentinel.jcustos.authorization.api.JCustosServiceResolver;
 import eu.jsentinel.jcustos.authorization.api.SubjectIdResolver;
-import eu.jsentinel.jcustos.credential.password.bouncycastle.BouncyCastleHashingServices;
 import eu.jsentinel.jcustos.dx.bootstrap.CredentialBootstrap;
 import eu.jsentinel.jcustos.dx.bootstrap.SessionBootstrap;
 import eu.jsentinel.jcustos.session.JCustosVersionStore;
@@ -29,7 +29,7 @@ import java.util.Optional;
  * Hardening-layer extension. Contributes:
  *
  * <ul>
- *   <li>Argon2id hashing via {@link BouncyCastleHashingServices#modern()}
+ *   <li>Argon2id hashing via {@link AppPasswordHashing#modern()} (shared KDF limiter)
  *       — replaces the layer-1 PBKDF2 default. Legacy PBKDF2 / bcrypt /
  *       scrypt envelopes still verify and auto-rehash on next successful
  *       login.</li>
@@ -51,7 +51,7 @@ public final class HardeningBootstrapExtension implements BootstrapExtension {
 
   @Override
   public void contributeCredentials(CredentialBootstrap c) {
-    c.hashing(BouncyCastleHashingServices.modern());
+    c.hashing(AppPasswordHashing.modern());
   }
 
   @Override

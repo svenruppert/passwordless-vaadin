@@ -18,6 +18,7 @@ package com.skadisquad.my.security.model;
 
 import com.svenruppert.dependencies.core.logger.HasLogger;
 import com.skadisquad.my.security.roles.AuthorizationRole;
+import com.skadisquad.my.security.services.AppPasswordHashing;
 import eu.jsentinel.jcustos.audit.JCustosAuditService;
 import eu.jsentinel.jcustos.audit.RoleAssigned;
 import eu.jsentinel.jcustos.audit.RoleRevoked;
@@ -27,7 +28,6 @@ import eu.jsentinel.jcustos.authorization.api.JCustosServiceResolver;
 import eu.jsentinel.jcustos.credential.password.CredentialVerificationResult;
 import eu.jsentinel.jcustos.credential.password.PasswordHashingService;
 import eu.jsentinel.jcustos.credential.password.RehashDecision;
-import eu.jsentinel.jcustos.credential.password.bouncycastle.BouncyCastleHashingServices;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -50,7 +50,7 @@ import java.util.stream.Stream;
  *
  * <p>Default wiring (no-arg constructor):
  * {@link EclipseStoreUserDirectoryPersistence} + Argon2id hashing via
- * {@link BouncyCastleHashingServices#modern()}. Tests can swap in
+ * {@link AppPasswordHashing#modern()}. Tests can swap in
  * {@link InMemoryUserDirectoryPersistence} via the two-arg constructor.
  *
  * <p>Hashing goes through the same {@link PasswordHashingService} the
@@ -79,8 +79,12 @@ public final class PersistentUserDirectory implements UserDirectory, HasLogger {
   }
 
   public PersistentUserDirectory() {
-    this(new EclipseStoreUserDirectoryPersistence(),
-        BouncyCastleHashingServices.modern());
+    this(new EclipseStoreUserDirectoryPersistence(), AppPasswordHashing.modern());
+  }
+
+  /** The pipeline that hashes and verifies the passwords of this directory. */
+  public PasswordHashingService hashingService() {
+    return hashingService;
   }
 
   // ── UserDirectory ──────────────────────────────────────────────
